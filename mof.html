@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Markdown Only Framework</title>
+
+  <style>
+	  body {
+	    font-family: Arial, sans-serif;
+	    margin: 20px;
+	  }
+	  textarea {
+      width: 100%;
+      height: 200px;
+      margin-bottom: 20px;
+	  }
+	  #output {
+      border: 1px solid #ddd;
+      padding: 20px;
+	  }
+	  pre {
+      background: #f4f4f4;
+      padding: 10px;
+	  }
+	  code {
+      background: #f4f4f4;
+      padding: 2px 4px;
+      border-radius: 3px;
+	  }
+	  blockquote {
+      border-left: 4px solid #ddd;
+      margin: 0;
+      padding-left: 10px;
+      color: #666;
+	  }
+	  ul, ol {
+      margin: 10px 0;
+      padding-left: 20px;
+	  }
+  </style>
+  
+</head>
+
+<body>
+
+  <div id="content"></div>
+
+  <script>
+
+		function parseMarkdown(markdown) {
+			// headers
+			markdown = markdown.replace(/^###### (.*$)/gim, '<h6>$1</h6>')
+			markdown = markdown.replace(/^##### (.*$)/gim, '<h5>$1</h5>')
+			markdown = markdown.replace(/^#### (.*$)/gim, '<h4>$1</h4>')
+			markdown = markdown.replace(/^### (.*$)/gim, '<h3>$1</h3>')
+			markdown = markdown.replace(/^## (.*$)/gim, '<h2>$1</h2>')
+			markdown = markdown.replace(/^# (.*$)/gim, '<h1>$1</h1>')
+
+			// blockquotes
+			markdown = markdown.replace(/^> (.*$)/gim, '<blockquote>$1</blockquote>')
+
+	    // unordered lists
+	    // note: should be recursive to allow nested lists
+	    markdown = markdown.replace(/^\s*[-*]\s+(.*)/gm, '<li>$1</li>');
+	    markdown = markdown.replace(/<\/li>\n<li>/g, '</li><li>');
+	    markdown = markdown.replace(/<li>(.*)<\/li>/gm, '<ul><li>$1</li></ul>');
+	    markdown = markdown.replace(/<\/ul>\n<ul>/g, '');
+
+			// bold and italics
+			markdown = markdown.replace(/\*\*(.*)\*\*/gim, '<b>$1</b>')
+			markdown = markdown.replace(/\*(.*)\*/gim, '<i>$1</i>')
+
+			// code blocks
+	    // note: should be applied first, then fenced part ignored by the rest of the parser
+			markdown = markdown.replace(/```([^`]*)```/gim, '<pre><code>$1</code></pre>')
+			markdown = markdown.replace(/`([^`]*)`/gim, '<code>$1</code>')
+
+			// links
+			markdown = markdown.replace(/\[(.*?)\]\((.*?)\)/gim, "<a href='$2'>$1</a>")
+
+			// images
+			markdown = markdown.replace(/!\[(.*?)\]\((.*?)\)/gim, "<img alt='$1' src='$2' />")
+
+			// line breaks
+			markdown = markdown.replace(/\n$/gim, '<br>')
+
+			// Return HTML
+			return markdown.trim()
+		}
+
+		function showHtml(htmlOutput) {
+	    const content = document.getElementById('content')
+			content.innerHTML = htmlOutput
+		}
+
+		async function fetchFile(file) {
+			const filename = `${file}.md`
+			try {
+				const response = await fetch(filename)
+				if (!response.ok) {
+					throw new Error('Network error: ' + response.statusText)
+				}
+				const text = await response.text()
+				const htmlOutput = parseMarkdown(text)
+				showHtml(htmlOutput)
+			} catch (error) {
+				console.error('Error fetching file, operation failed:', error);
+			}
+		}
+
+    var urlParams = new URLSearchParams(window.location.search)
+    var file = urlParams.get('file')
+    
+    if (file) {
+      console.log("Loading file: ", file)
+      showHtml("Loading...")
+      fetchFile(file)
+    } else {
+      showHtml("No file requested.")
+    }
+
+	</script>
+
+</body>
+</html>
