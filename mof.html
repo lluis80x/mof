@@ -70,17 +70,17 @@
   	}
 
   	function render(tokens) {
-  		let html = ""
-  		tokens.forEach((token)=>{
+  		const html = tokens.reduce((html, token) => {
 
   			if (token.type === "header") {
-  				html += `<h${token.level}>${token.content}</h${token.level}>`
-
-  			} else if (token.type === "paragraph"){
-  				html += `<p>${token.content}</p>`
+  				return html += `<h${token.level}>${token.content}</h${token.level}>`
   			}
 
-  		})
+  			if (token.type === "paragraph"){
+  				return html += `<p>${token.content}</p>`
+  			}
+
+  		}, "")
 
   		return html
 
