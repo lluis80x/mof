@@ -9,7 +9,7 @@ This should be a paragraph.
 
 *This* paragraph has **emphasis or bold** added to some ***words.***
 
-This paragraph *has **strong** within emphasis*
+This paragraph *has **strong** within emphasis*, and `a code span`.
 
 Break lines
 without starting
@@ -61,4 +61,6 @@ The following list should have nested lists:
 
 ## Image
 
-![alt text](https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/NASA_logo.svg/290px-NASA_logo.svg.png "Test image, Nasa logo")
+Go to google: [google](https://google.com)
+
+Nasa logo: ![alt text](https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/NASA_logo.svg/290px-NASA_logo.svg.png "Test image, Nasa logo")

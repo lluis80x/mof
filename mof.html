@@ -109,12 +109,34 @@
   	}
 
   	function renderInLine(text) {
+
 	    const strongEmphasisRegex = /\*\*\*(\S[^*]*?\S)\*\*\*/g
 	    const strongRegex = /\*\*(\S[^*]*?\S)\*\*/g
 	    const emphasisRegex = /\*(\S[^*]*?\S)\*/g
 	    text = text.replace(strongEmphasisRegex, '<strong><em>$1</em></strong>')
 	    text = text.replace(strongRegex, '<strong>$1</strong>')
 	    text = text.replace(emphasisRegex, '<em>$1</em>')
+
+	    const codeSpanRegex = /`([^`]+)`/g
+	    text = text.replace(codeSpanRegex, '<code>$1</code>')
+
+	    const imageRegex = /!\[([^\]]*)\]\(([^) "]+)(?:\s+"([^")]+)")?\)/g
+	    text = text.replace(imageRegex, (match, alt, url, title) => {
+	      if (title) {
+	      	return `<img src="${url}" alt="${alt}" title="${title}">`
+	      } else {
+	      	return `<img src="${url}" alt="${alt}">`
+	      }
+	    })
+
+			const linkRegex = /\[([^\]]+)\]\(([^) "]+)(?:\s+"([^")]+)")?\)/g
+			text = text.replace(linkRegex, (match, text, url, title) => {
+				if (title) {
+					return `<a href="${url}" title="${title}">${text}</a>`
+				} else {
+					return `<a href="${url}">${text}</a>`
+				}
+			})
 
   		return text
   	}
