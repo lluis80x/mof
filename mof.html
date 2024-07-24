@@ -42,17 +42,14 @@
 
   <script>
 
-  	function tokenize(markdown) {
-  		const lines = markdown.split("\n")
-  		const tokensWithBlankLines = lines.map((line, index)=>{
-
-  			// blank lines
+  	function tokenizeLine(line) {
+  			// blank line
   			if (line.trim() === "") {
-  				return null
+  				return {type: "blank_line"}
   			}
 
-  			// headers
-  			const headerMatch = line.match(/^(#{1,6})\s+(.*)$/)
+  			// header
+  			const headerMatch = line.match(/^(#{1,6})\s+(.*?)\s*(#{0,})$/)
   			if (headerMatch) {
   				const type = "header"
         	const level = headerMatch[1].length
@@ -60,30 +57,39 @@
         	return {type, level, content}
   			}
 
-  			// paragraph
-  			return {type: "paragraph", content: line.trim()}
+  			// text
+  			return {type: "text", content: line.trim()}
+  	}
 
-  		})
-
-  		const tokens = tokensWithBlankLines.filter(token => (token !== null))
+  	function tokenize(markdown) {
+  		const lines = markdown.split("\n")
+  		const tokens = lines.map(line => tokenizeLine(line))
   		return tokens
   	}
 
   	function render(tokens) {
-  		const html = tokens.reduce((html, token) => {
 
-  			if (token.type === "header") {
-  				return html += `<h${token.level}>${token.content}</h${token.level}>`
+  		let html = ""
+  		tokens.forEach(token => {
+
+  			switch(token.type) {
+
+  				case "header":
+  					html += `<h${token.level}>${token.content}</h${token.level}>`
+  					break
+
+  				case "paragraph":
+	  				html += `<p>${token.content}</p>`
+	  				break
+
+	  			case "text":
+  					html += `${token.content}<br>`
+  					break
+
   			}
-
-  			if (token.type === "paragraph"){
-  				return html += `<p>${token.content}</p>`
-  			}
-
-  		}, "")
+  		})
 
   		return html
-
   	}
 
 		function parseMarkdown(markdown) {
