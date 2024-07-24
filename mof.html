@@ -108,23 +108,38 @@
   		return tokens
   	}
 
+  	function renderInLine(text) {
+	    const strongEmphasisRegex = /\*\*\*(\S[^*]*?\S)\*\*\*/g
+	    const strongRegex = /\*\*(\S[^*]*?\S)\*\*/g
+	    const emphasisRegex = /\*(\S[^*]*?\S)\*/g
+	    text = text.replace(strongEmphasisRegex, '<strong><em>$1</em></strong>')
+	    text = text.replace(strongRegex, '<strong>$1</strong>')
+	    text = text.replace(emphasisRegex, '<em>$1</em>')
+
+  		return text
+  	}
+
   	function render(tokens) {
 
   		let html = ""
+  		let text = ""
   		tokens.forEach(token => {
 
   			switch(token.type) {
 
   				case "header":
+  					text = renderInLine(token.content)
   					html += `<h${token.level}>${token.content}</h${token.level}>`
   					break
 
   				case "paragraph":
-	  				html += `<p>${token.content}</p>`
+  					text = renderInLine(token.content)
+	  				html += `<p>${text}</p>`
 	  				break
 
 	  			case "text":
-  					html += `${token.content}<br>`
+	  				text = renderInLine(token.content)
+  					html += `${text}<br>`
   					break
 
   				case "thematic_break":
@@ -132,11 +147,13 @@
   					break
 
   				case "list_item_unordered":
-  					html += `<ul><li>${token.content}</li></ul>`
+  					text = renderInLine(token.content)
+  					html += `<ul><li>${text}</li></ul>`
   					break
 
   				case "list_item_ordered":
-  					html += `<ol><li>${token.content}</li></ol>`
+  					text = renderInLine(token.content)
+  					html += `<ol><li>${text}</li></ol>`
   					break
 
   			}

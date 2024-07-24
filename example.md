@@ -7,7 +7,9 @@ Hello world!
 
 This should be a paragraph.
 
-*This* paragraph has **emphasis** added to some ***words.***
+*This* paragraph has **emphasis or bold** added to some ***words.***
+
+This paragraph *has **strong** within emphasis*
 
 Break lines
 without starting
