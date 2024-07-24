@@ -43,6 +43,8 @@
   <script>
 
   	function tokenizeLine(line) {
+  			console.log("Tokenizing line:", line)
+
   			// blank line
   			if (line.trim() === "") {
   				return {type: "blank_line"}
@@ -57,6 +59,44 @@
         	return {type, level, content}
   			}
 
+  			// tab
+  			const tabMatch = line.match(/^(?:\t| {4})(.*)$/)
+  			if (tabMatch) {
+  				const type = "tab"
+  				const content = tokenizeLine(tabMatch[1])
+  				return {type, content}
+  			}
+
+  			// quote
+  			const quoteMatch = line.trim().match(/^>\s*(.*)$/)
+  			if (quoteMatch) {
+  				const type = "quote"
+  				const content = tokenizeLine(quoteMatch[1])
+  				return {type, content}
+  			}
+
+  			// list item unordered
+  			const liuMatch = line.match(/^[*+-]\s+(.*)$/)
+  			if (liuMatch) {
+  				const type = "list_item_unordered"
+  				const content = liuMatch[1]
+  				return {type, content}
+  			}
+
+  			// list item ordered
+  			const lioMatch = line.match(/^\d+\.\s+(.*)$/)
+  			if (lioMatch) {
+  				const type = "list_item_ordered"
+  				const content = lioMatch[1]
+  				return {type, content}
+  			}
+
+  			// thematic break
+  			const thematicBreakMatch = line.replace(/\s+/g, '').match(/^([*_ -])\1{2,}$/)
+  			if (thematicBreakMatch) {
+  				return {type: "thematic_break"}
+  			}
+
   			// text
   			return {type: "text", content: line.trim()}
   	}
@@ -64,6 +104,7 @@
   	function tokenize(markdown) {
   		const lines = markdown.split("\n")
   		const tokens = lines.map(line => tokenizeLine(line))
+  		console.log("Tokens:", tokens)
   		return tokens
   	}
 
@@ -84,6 +125,18 @@
 
 	  			case "text":
   					html += `${token.content}<br>`
+  					break
+
+  				case "thematic_break":
+  					html += `<hr>`
+  					break
+
+  				case "list_item_unordered":
+  					html += `<ul><li>${token.content}</li></ul>`
+  					break
+
+  				case "list_item_ordered":
+  					html += `<ol><li>${token.content}</li></ol>`
   					break
 
   			}
