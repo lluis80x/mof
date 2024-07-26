@@ -43,11 +43,9 @@
   <script>
 
   	function tokenizeLine(line) {
-  			console.log("Tokenizing line:", line)
-
   			// blank line
   			if (line.trim() === "") {
-  				return {type: "blank_line"}
+  				return {type: "blank_line", line}
   			}
 
   			// header
@@ -56,7 +54,7 @@
   				const type = "header"
         	const level = headerMatch[1].length
         	const content = headerMatch[2].trim()
-        	return {type, level, content}
+        	return {type, level, content, line}
   			}
 
   			// quote
@@ -64,7 +62,7 @@
   			if (quoteMatch) {
   				const type = "quote"
   				const content = tokenizeLine(quoteMatch[1])
-  				return {type, content}
+  				return {type, content, line}
   			}
 
   			// fenced code block
@@ -72,14 +70,14 @@
     		if (matchCodeFence) {
     			const type = "code_fence"
         	const content = matchCodeFence[2]
-        	return {type, content}
+        	return {type, content, line}
     		}
 
   			// thematic break
   			const lineWithoutSpacesBetween = line.replace(/\s+/g, '')
   			const thematicBreakMatch = lineWithoutSpacesBetween.match(/^([*_ -])\1{2,}$/)
   			if (thematicBreakMatch) {
-  				return {type: "thematic_break"}
+  				return {type: "thematic_break", line}
   			}
 
   			// list item unordered
@@ -90,7 +88,7 @@
   				const leadingTabs = (leadingWhiteSpace.match(/\t| {4}/g)||[])
   				const level = leadingTabs.length
   				const content = liuMatch[2].trim()
-  				return {type, content, level}
+  				return {type, content, level, line}
   			}
 
   			// list item ordered
@@ -101,7 +99,7 @@
   				const leadingTabs = (leadingWhiteSpace.match(/\t| {4}/g)||[])
   				const level = leadingTabs.length
   				const content = lioMatch[3].trim()
-  				return {type, content, level}
+  				return {type, content, level, line}
   			}
 
   			// text
@@ -112,11 +110,11 @@
   				const leadingTabs = (leadingWhiteSpace.match(/\t| {4}/g)||[])
   				const level = leadingTabs.length
   				const content = textMatch[2].trim()
-	  			return {type, content, level}
+	  			return {type, content, level, line}
   			}
 
   			// other
-  			return {type: "other", content: line.trim()}
+  			return {type: "other", content: line.trim(), line}
   	}
 
   	function tokenize(markdown) {
