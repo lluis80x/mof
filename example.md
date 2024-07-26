@@ -49,7 +49,10 @@ The following list should have nested lists:
 * Item 5
 
 
-* Item 6
+* Item 6:
+	10. Nested ordered item 1
+	1. Nested ordered item 2
+	5. Nested ordered item 3
 
 ### Ordered List
 

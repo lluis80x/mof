@@ -55,16 +55,8 @@
   			if (headerMatch) {
   				const type = "header"
         	const level = headerMatch[1].length
-        	const content = headerMatch[2]
+        	const content = headerMatch[2].trim()
         	return {type, level, content}
-  			}
-
-  			// tab
-  			const tabMatch = line.match(/^(?:\t| {4})(.*)$/)
-  			if (tabMatch) {
-  				const type = "tab"
-  				const content = tokenizeLine(tabMatch[1])
-  				return {type, content}
   			}
 
   			// quote
@@ -75,30 +67,48 @@
   				return {type, content}
   			}
 
-  			// list item unordered
-  			const liuMatch = line.match(/^[*+-]\s+(.*)$/)
-  			if (liuMatch) {
-  				const type = "list_item_unordered"
-  				const content = liuMatch[1]
-  				return {type, content}
-  			}
-
-  			// list item ordered
-  			const lioMatch = line.match(/^\d+\.\s+(.*)$/)
-  			if (lioMatch) {
-  				const type = "list_item_ordered"
-  				const content = lioMatch[1]
-  				return {type, content}
-  			}
-
   			// thematic break
-  			const thematicBreakMatch = line.replace(/\s+/g, '').match(/^([*_ -])\1{2,}$/)
+  			const lineWithoutSpacesBetween = line.replace(/\s+/g, '')
+  			const thematicBreakMatch = lineWithoutSpacesBetween.match(/^([*_ -])\1{2,}$/)
   			if (thematicBreakMatch) {
   				return {type: "thematic_break"}
   			}
 
+  			// list item unordered
+  			const liuMatch = line.match(/^((?:\t| {4})*)[*+-]\s+(.*)$/)
+  			if (liuMatch) {
+  				const type = "list_item_unordered"
+  				const leadingWhiteSpace = liuMatch[1]
+  				const leadingTabs = (leadingWhiteSpace.match(/\t| {4}/g)||[])
+  				const level = leadingTabs.length
+  				const content = liuMatch[2].trim()
+  				return {type, content, level}
+  			}
+
+  			// list item ordered
+  			const lioMatch = line.match(/^((?:\t| {4})*)(\d+)\.\s+(.*)$/)
+  			if (lioMatch) {
+  				const type = "list_item_ordered"
+  				const leadingWhiteSpace = lioMatch[1]
+  				const leadingTabs = (leadingWhiteSpace.match(/\t| {4}/g)||[])
+  				const level = leadingTabs.length
+  				const content = lioMatch[3].trim()
+  				return {type, content, level}
+  			}
+
   			// text
-  			return {type: "text", content: line.trim()}
+  			const textMatch = line.match(/^((?:\t| {4})*)(.*)$/)
+  			if (textMatch) {
+  				const type = "text"
+  				const leadingWhiteSpace = textMatch[1]
+  				const leadingTabs = (leadingWhiteSpace.match(/\t| {4}/g)||[])
+  				const level = leadingTabs.length
+  				const content = textMatch[2].trim()
+	  			return {type, content, level}
+  			}
+
+  			// other
+  			return {type: "other", content: line.trim()}
   	}
 
   	function tokenize(markdown) {
