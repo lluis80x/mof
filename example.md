@@ -22,6 +22,10 @@ new paragraph
 >
 > further continuation
 
+~~~
+Fenced code
+~~~
+
 ******
 
 ## Lists

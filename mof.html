@@ -67,6 +67,14 @@
   				return {type, content}
   			}
 
+  			// fenced code block
+    		const matchCodeFence = line.match(/^(```|~~~)(.*)$/)
+    		if (matchCodeFence) {
+    			const type = "code_fence"
+        	const content = matchCodeFence[2]
+        	return {type, content}
+    		}
+
   			// thematic break
   			const lineWithoutSpacesBetween = line.replace(/\s+/g, '')
   			const thematicBreakMatch = lineWithoutSpacesBetween.match(/^([*_ -])\1{2,}$/)
