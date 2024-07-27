@@ -24,6 +24,15 @@ new paragraph
 
 ~~~
 Fenced code
+
+	lines of code should be presented as they are
+
+> > > 2+2 (not a quote)
+* not a list item
+# not a header
+
+
+respect line breaks
 ~~~
 
  * * *

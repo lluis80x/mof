@@ -171,11 +171,31 @@
   			} else {
   				openBlock = null
   			}
+
+  			// handle case of unformatted text fist
+  			if (openBlock==="code" && token.type !== "code_fence") {
+					html += `${token.line}<br>`
+					return html
+				}
+
   			switch(token.type) {
 
   				case "header":
   					text = renderInLine(token.content)
   					html += `<h${token.level}>${token.content}</h${token.level}>`
+  					break
+
+  				case "code_fence":
+  					if (depth === 0) {
+  						// open fenced code block
+  						openBlocks.push("code")
+  						html += "<pre><code>"
+  					} else if (openBlock === "code") {
+  						// close fenced code block
+  						openBlocks.pop()
+  						html += "</pre></code>"
+  					}
+
   					break
 
 	  			case "text":
@@ -184,8 +204,10 @@
 	  					// open paragraph
 	  					openBlocks.push("paragraph")
 	  					html += `<p>${text}`
+
 	  				} else if (openBlock==="paragraph") {
 	  					html += `<br>${text}`
+
 	  				}
   					break
 
