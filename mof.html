@@ -161,8 +161,16 @@
 
   		let html = ""
   		let text = ""
+  		let openBlocks = []
+  		let openBlock = ""
   		tokens.forEach(token => {
 
+  			depth = openBlocks.length
+  			if (depth > 0) {
+  				openBlock = openBlocks[depth-1]
+  			} else {
+  				openBlock = null
+  			}
   			switch(token.type) {
 
   				case "header":
@@ -170,14 +178,23 @@
   					html += `<h${token.level}>${token.content}</h${token.level}>`
   					break
 
-  				case "paragraph":
-  					text = renderInLine(token.content)
-	  				html += `<p>${text}</p>`
-	  				break
-
 	  			case "text":
-	  				text = renderInLine(token.content)
-  					html += `${text}<br>`
+		  			text = renderInLine(token.content)
+	  				if (depth === 0) {
+	  					// open paragraph
+	  					openBlocks.push("paragraph")
+	  					html += `<p>${text}`
+	  				} else if (openBlock==="paragraph") {
+	  					html += `<br>${text}`
+	  				}
+  					break
+
+  				case "blank_line":
+  					// close paragraph
+  					if (openBlock === "paragraph") {
+  						html += "</p>"
+  						openBlocks.pop()
+  					}
   					break
 
   				case "thematic_break":

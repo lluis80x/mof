@@ -26,7 +26,7 @@ new paragraph
 Fenced code
 ~~~
 
-******
+ * * *
 
 ## Lists
 
@@ -64,7 +64,7 @@ The following list should have nested lists:
 2. Item 2
 2. Item 3
 
-******
+  ------------
 
 ## Image
 
