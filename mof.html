@@ -147,9 +147,13 @@
 
 	    const wikilinkRegex = /\[\[([^\]]+)\]\]/g
 	    text = text.replace(wikilinkRegex, (match, filename) => {
-	    	const currentUrl = window.location.toString()
-	    	const fileParameterRegex = /(file=)([^&]*)([&?]|$)/
-    		const newUrl = currentUrl.replace(fileParameterRegex, `$1${filename}$3`)
+
+    		const url = new URL(window.location)
+    		const params = new URLSearchParams(url.search)
+		    params.set('file', filename)
+		    url.search = params.toString()
+    		const newUrl = url.toString()
+
 	    	return `<a href="${newUrl}">${filename}</a>`
 	    })
 
