@@ -145,6 +145,14 @@
 	      }
 	    })
 
+	    const wikilinkRegex = /\[\[([^\]]+)\]\]/g
+	    text = text.replace(wikilinkRegex, (match, filename) => {
+	    	const currentUrl = window.location.toString()
+	    	const fileParameterRegex = /(file=)([^&]*)([&?]|$)/
+    		const newUrl = currentUrl.replace(fileParameterRegex, `$1${filename}$3`)
+	    	return `<a href="${newUrl}">${filename}</a>`
+	    })
+
 			const linkRegex = /\[([^\]]+)\]\(([^) "]+)(?:\s+"([^")]+)")?\)/g
 			text = text.replace(linkRegex, (match, text, url, title) => {
 				if (title) {
