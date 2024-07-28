@@ -277,6 +277,11 @@
 						html += ""
 						return html
 
+					} else if (token.type === "text" && token.level > 0) {
+		  			text = renderInLine(token.content)
+						html += `<p>${text}</p>`
+						return html
+
 					} else {
   					for (let i = 0; i <= openBlock.level; i++) {
   						html += `</ul>`
