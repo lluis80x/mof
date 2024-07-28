@@ -202,7 +202,11 @@
 
 	  				case "list_item_unordered":
 	  					text = renderInLine(token.content)
-	  					html += `<ul><li>${text}</li></ul>`
+	  					openBlocks.push({type: "ul", level: token.level})
+	  					for (let i = 0; i <= token.level; i++) {
+	  						html += `<ul>`
+	  					}
+	  					html += `<li>${text}</li>`
 	  					break
 
 	  				case "list_item_ordered":
@@ -241,6 +245,40 @@
 						openBlocks.pop()
 						return renderToken(token, html, openBlocks, level)
 					}
+				}
+
+				if (typeof openBlock === "object" && openBlock.type === "ul") {
+
+					if (token.type === "list_item_unordered") {
+		  			text = renderInLine(token.content)
+						if (token.level < openBlock.level) {
+	  					for (let i = 0; i < openBlock.level - token.level; i++) {
+	  						html += `</ul>`
+	  					}		
+	  					openBlock.level = token.level
+	  					html += `<li>${text}</li>`
+	  					return html
+
+						} else if (token.level === openBlock.level) {
+	  						html += `<li>${text}</li>`
+	  						return html
+
+						} else if (token.level > openBlock.level) {
+	  					for (let i = 0; i < token.level - openBlock.level; i++) {
+	  						html += `<ul>`
+	  					}
+	  					openBlock.level = token.level
+	  					html += `<li>${text}</li>`
+	  					return html
+
+						}
+					} else {
+  					for (let i = 0; i <= openBlock.level; i++) {
+  						html += `</ul>`
+  						openBlocks.pop()
+  					}					
+						return renderToken(token, html, openBlocks, level)
+  				}
 				}
 
   	}

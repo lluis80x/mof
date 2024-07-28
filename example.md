@@ -61,9 +61,9 @@ The following list should have nested lists:
 * Item 1
 * Item 2:
 	* Nested item 2.1
-	* Nested item 2.2
+	* **Nested item 2.2**
 	* Nested item 2.3:
-		* Sub-Nested Item 2.3.1
+		* Sub-Nested *Item* 2.3.1
 
 * Item 3:
 
