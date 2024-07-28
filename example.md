@@ -37,6 +37,15 @@ Fenced code
 respect line breaks
 ~~~
 
+******
+
+## Example using recursion
+
+This is a paragraph
+### This is a title
+
+Despite incorrect formatting of the markdown text, the header causes the paragraph to be closed, then it gets rendered and added to the document.
+
  * * *
 
 ## Lists

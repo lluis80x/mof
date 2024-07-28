@@ -167,8 +167,7 @@
   		return text
   	}
 
-  	function renderToken(token, openBlocks, level) {
-  			let html = ""
+  	function renderToken(token, html, openBlocks, level) {
   			let openBlock = null
   			let text = ""
   			const depth = ( openBlocks.length - level )
@@ -232,11 +231,16 @@
 					if (token.type === "text") {
 		  			text = renderInLine(token.content)
 						html += `<br>${text}`
+						return html
 					} else if (token.type === "blank_line") {
 						html += "</p>"
 						openBlocks.pop()
+						return html
+					} else {
+						html += "</p>"
+						openBlocks.pop()
+						return renderToken(token, html, openBlocks, level)
 					}
-					return html
 				}
 
   	}
@@ -249,7 +253,7 @@
   		let openBlock = ""
   		let level = 0
 
-  		tokens.forEach(token => html += renderToken(token, openBlocks, level))
+  		tokens.forEach(token => html += renderToken(token, "", openBlocks, level))
 
   		return html
   	}
