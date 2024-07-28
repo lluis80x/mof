@@ -170,76 +170,75 @@
   	function renderToken(token, openBlocks, level) {
   			let html = ""
   			let openBlock = null
+  			let text = ""
   			const depth = ( openBlocks.length - level )
 
   			if (depth > 0) {
   				openBlock = openBlocks[level]
   			}
 
-  			// handle case of unformatted text first
-  			if (openBlock==="code" && token.type !== "code_fence") {
-					html += `${token.line}<br>`
-					return html
-				}
+  			if (openBlock === null) {
+	  			switch(token.type) {
 
-  			switch(token.type) {
+	  				case "header":
+			  			text = renderInLine(token.content)
+	  					html += `<h${token.level}>${text}</h${token.level}>`
+	  					break
 
-  				case "header":
-  					text = renderInLine(token.content)
-  					html += `<h${token.level}>${token.content}</h${token.level}>`
-  					break
-
-  				case "code_fence":
-  					if (depth === 0) {
-  						// open fenced code block
+	  				case "code_fence":
   						openBlocks.push("code")
   						html += "<pre><code>"
-  					} else if (openBlock === "code") {
-  						// close fenced code block
-  						openBlocks.pop()
-  						html += "</pre></code>"
-  					}
+	  					break
 
-  					break
-
-	  			case "text":
-		  			text = renderInLine(token.content)
-	  				if (depth === 0) {
-	  					// open paragraph
+		  			case "text":
+		  				// open paragraph
 	  					openBlocks.push("paragraph")
+			  			text = renderInLine(token.content)
 	  					html += `<p>${text}`
+	  					break
 
-	  				} else if (openBlock==="paragraph") {
-	  					html += `<br>${text}`
+	  				case "thematic_break":
+	  					html += `<hr>`
+	  					break
 
-	  				}
-  					break
+	  				case "list_item_unordered":
+	  					text = renderInLine(token.content)
+	  					html += `<ul><li>${text}</li></ul>`
+	  					break
 
-  				case "blank_line":
-  					// close paragraph
-  					if (openBlock === "paragraph") {
-  						html += "</p>"
-  						openBlocks.pop()
-  					}
-  					break
+	  				case "list_item_ordered":
+	  					text = renderInLine(token.content)
+	  					html += `<ol><li>${text}</li></ol>`
+	  					break
+	  			}
 
-  				case "thematic_break":
-  					html += `<hr>`
-  					break
-
-  				case "list_item_unordered":
-  					text = renderInLine(token.content)
-  					html += `<ul><li>${text}</li></ul>`
-  					break
-
-  				case "list_item_ordered":
-  					text = renderInLine(token.content)
-  					html += `<ol><li>${text}</li></ol>`
-  					break
+  				return html
 
   			}
 
-  			return html
+  			if (openBlock==="code") {
+  				if (token.type !== "code_fence") {
+  					// add unformatted line to code node
+						html += `${token.line}<br>`
+  				} else {
+  					// close code node
+						openBlocks.pop()
+  					html += "</pre></code>"
+  				}
+					return html
+				}
+
+				if (openBlock==="paragraph") {
+					if (token.type === "text") {
+		  			text = renderInLine(token.content)
+						html += `<br>${text}`
+					} else if (token.type === "blank_line") {
+						html += "</p>"
+						openBlocks.pop()
+					}
+					return html
+				}
+
   	}
 
   	function render(tokens) {
