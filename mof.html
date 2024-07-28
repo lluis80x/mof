@@ -172,7 +172,7 @@
   			let text = ""
   			const depth = ( openBlocks.length - level )
 
-  			if (depth > 0) {
+  			if (depth > 0 && level <= depth) {
   				openBlock = openBlocks[level]
   			}
 
@@ -274,12 +274,15 @@
 						}
 
 					} else if (token.type === "blank_line") {
-						html += ""
+						if (depth === level) {
+							html += ""
+						} else if (depth > level) {
+		  				html += renderToken(token, html, openBlocks, (level + 1))							
+						}
 						return html
 
 					} else if (token.type === "text" && token.level > 0) {
-		  			text = renderInLine(token.content)
-						html += `<p>${text}</p>`
+		  			html += renderToken(token, html, openBlocks, (level + 1))
 						return html
 
 					} else {

@@ -69,11 +69,19 @@ The following list should have nested lists:
 
 	This is some extra info on the item 3, it shouldn't break the list.
 
+	This is still inside the list, but a different paragraph.
+
 * Item 4
 * Item 5
 
 
-* Item 6:
+* Item 6
+
+This paragraph breaks the list.
+
+* This is a new list.
+* This unordered list has a sub-list that is ordered:
+
 	10. Nested ordered item 1
 	1. Nested ordered item 2
 	5. Nested ordered item 3
