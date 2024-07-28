@@ -125,7 +125,6 @@
   	}
 
   	function renderInLine(text) {
-
 	    const strongEmphasisRegex = /\*\*\*(\S[^*]*?\S)\*\*\*/g
 	    const strongRegex = /\*\*(\S[^*]*?\S)\*\*/g
 	    const emphasisRegex = /\*(\S[^*]*?\S)\*/g
@@ -147,13 +146,11 @@
 
 	    const wikilinkRegex = /\[\[([^\]]+)\]\]/g
 	    text = text.replace(wikilinkRegex, (match, filename) => {
-
     		const url = new URL(window.location)
     		const params = new URLSearchParams(url.search)
 		    params.set('file', filename)
 		    url.search = params.toString()
     		const newUrl = url.toString()
-
 	    	return `<a href="${newUrl}">${filename}</a>`
 	    })
 
@@ -164,24 +161,19 @@
 				} else {
 					return `<a href="${url}">${text}</a>`
 				}
+
 			})
 
   		return text
   	}
 
-  	function render(tokens) {
+  	function renderToken(token, openBlocks, level) {
+  			let html = ""
+  			let openBlock = null
+  			const depth = openBlocks.length
 
-  		let html = ""
-  		let text = ""
-  		let openBlocks = []
-  		let openBlock = ""
-  		tokens.forEach(token => {
-
-  			depth = openBlocks.length
   			if (depth > 0) {
   				openBlock = openBlocks[depth-1]
-  			} else {
-  				openBlock = null
   			}
 
   			// handle case of unformatted text fist
@@ -246,7 +238,19 @@
   					break
 
   			}
-  		})
+
+  			return html
+  	}
+
+  	function render(tokens) {
+
+  		let html = ""
+  		let text = ""
+  		let openBlocks = []
+  		let openBlock = ""
+  		let level = 0
+
+  		tokens.forEach(token => html += renderToken(token, openBlocks, level))
 
   		return html
   	}
