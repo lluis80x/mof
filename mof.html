@@ -272,6 +272,11 @@
 	  					return html
 
 						}
+
+					} else if (token.type === "blank_line") {
+						html += ""
+						return html
+
 					} else {
   					for (let i = 0; i <= openBlock.level; i++) {
   						html += `</ul>`
