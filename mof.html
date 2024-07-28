@@ -170,13 +170,13 @@
   	function renderToken(token, openBlocks, level) {
   			let html = ""
   			let openBlock = null
-  			const depth = openBlocks.length
+  			const depth = ( openBlocks.length - level )
 
   			if (depth > 0) {
-  				openBlock = openBlocks[depth-1]
+  				openBlock = openBlocks[level]
   			}
 
-  			// handle case of unformatted text fist
+  			// handle case of unformatted text first
   			if (openBlock==="code" && token.type !== "code_fence") {
 					html += `${token.line}<br>`
 					return html
