@@ -42,79 +42,172 @@
 
   <script>
 
+  	class Marker {
+  		constructor({name, terminal = true, matcher, setContents = null, match = null, setOptions = null}){
+  			this.name = name
+  			this.terminal = terminal
+  			this.matcher = matcher
+  			if (setContents) {
+  				this.setContents = setContents
+  			}
+  			if (match) {
+  				this.match = match
+  			}
+  			if (setOptions) {
+  				this.setOptions = setOptions
+  			}
+  		}
+
+  		setContents(line) {
+  			return line
+  		}
+
+  		match(line) {
+  			return line.match(this.matcher)
+  		}
+  	}
+
+  	const markers = {
+  	  blank: new Marker ({
+  	  	name: "blank_line",
+  			matcher: /^[\t ]*$/,
+  			setContents: line => "",
+  		}),
+
+  	  tab: new Marker ({
+  	  	name: "tab",
+  			matcher: /^(?:\t| {4})(.*)$/,
+  			terminal: false,
+  			setContents(line) {
+  				const new_line = line.match(this.matcher)[1]
+  				return new_line
+  			}
+  		}),
+
+  	  quote: new Marker ({
+  	  	name: ">",
+  			matcher: /^\s{0,3}>\s{0,3}(.*)$/,
+  			terminal: false,
+  			setContents(line) {
+  				const new_line = line.match(this.matcher)[1]
+  				return new_line
+  			}
+  		}),
+
+  	  header: new Marker ({
+  	  	name: "header",
+  			matcher: /^\s*(#{1,6})\s+(.*?)\s*(#{0,})$/,
+  			match(line) {
+  				return line.trim().match(this.matcher)
+  			},
+  			setContents(line) {
+  				const match = line.trim().match(this.matcher)
+  				const new_line = match[2].trim()
+  				return new_line
+  			},
+  			setOptions(line) {
+  				const match = line.trim().match(this.matcher)
+  				const headerLevel = match[1].length
+  				return {headerLevel}
+  			}
+  		}),
+
+  	  break: new Marker ({
+  	  	name: "thematic_break",
+  			matcher: /^([*_ -])\1{2,}$/,
+  			setContents: line => "",
+  		}),
+
+  	  liu: new Marker ({
+  	  	name: "*",
+  			matcher: /^\s{0,3}\*\s(.+)$/,
+  			setContents(line) {
+  				const new_line = line.match(this.matcher)[1]
+  				return new_line
+  			}
+  		}),
+
+  	  lio: new Marker ({
+  	  	name: ".",
+  			matcher: /^\s{0,3}(\d+)\.\s(.+)$/,
+  			setContents(line) {
+  				const new_line = line.match(this.matcher)[2]
+  				return new_line
+  			}
+  		}),
+
+  	  codefence: new Marker ({
+  	  	name: "code_fence",
+  			matcher: /^(```|~~~)(.*)$/,
+  			setContents: line => "",
+  		}),
+
+  	  text: new Marker ({
+  	  	name: "text",
+  			matcher: /.*/,
+  			setContents: line => line.trim(),
+  		}),
+  	}
+
+  	// in order of evaluation:
+  	const markersList = [
+  		markers.blank,
+  		markers.header,
+  		markers.tab,
+  		markers.quote,
+  		markers.break,
+  		markers.liu,
+  		markers.lio,
+  		markers.codefence,
+  		markers.text,
+  	]
+
+  	class Token {
+  		constructor(line) {
+  			this.markers = []
+  			this.contents = ""
+  			this.raw = line
+  			this.options = null
+  		}
+  		toString() {
+  			const markers = this.markers
+  				.reduce((acc, marker) => acc += marker.name + ", ", "")
+
+  			let options = ""
+  			if (this.options) {
+  				const optionsList = Object.entries(this.options)
+  					.map(([key, value]) => `${key}: ${value}`)
+  					.join(", ")
+  				options = `options: [${optionsList}]`
+  			}
+
+  			return `token: ${markers}"${this.contents}"; ${options} raw: "${this.raw}"`
+  		}
+  	}
+
+  	function new_tokenizer(line, token = new Token(line)) {
+  		for (let i = 0; i < markersList.length; i++) {
+  			const marker = markersList[i]
+  			const match = marker.match(line)
+				if (match) {
+					token.markers.push(marker)
+					token.contents = marker.setContents(line)
+					if ("setOptions" in marker) {
+						token.options = marker.setOptions(line)
+					}
+					break
+				}
+  		}
+
+  		if (token.markers.at(-1).terminal === false) {
+  			token = new_tokenizer(token.contents, token)
+  		}
+			return token
+  	}
+
   	function tokenizeLine(line) {
-  			// blank line
-  			if (line.trim() === "") {
-  				return {type: "blank_line", line}
-  			}
-
-  			// header
-  			const headerMatch = line.match(/^(#{1,6})\s+(.*?)\s*(#{0,})$/)
-  			if (headerMatch) {
-  				const type = "header"
-        	const level = headerMatch[1].length
-        	const content = headerMatch[2].trim()
-        	return {type, level, content, line}
-  			}
-
-  			// quote
-  			const quoteMatch = line.trim().match(/^>\s*(.*)$/)
-  			if (quoteMatch) {
-  				const type = "quote"
-  				const content = tokenizeLine(quoteMatch[1])
-  				return {type, content, line}
-  			}
-
-  			// fenced code block
-    		const matchCodeFence = line.match(/^(```|~~~)(.*)$/)
-    		if (matchCodeFence) {
-    			const type = "code_fence"
-        	const content = matchCodeFence[2]
-        	return {type, content, line}
-    		}
-
-  			// thematic break
-  			const lineWithoutSpacesBetween = line.replace(/\s+/g, '')
-  			const thematicBreakMatch = lineWithoutSpacesBetween.match(/^([*_ -])\1{2,}$/)
-  			if (thematicBreakMatch) {
-  				return {type: "thematic_break", line}
-  			}
-
-  			// list item unordered
-  			const liuMatch = line.match(/^((?:\t| {4})*)[*+-]\s+(.*)$/)
-  			if (liuMatch) {
-  				const type = "list_item_unordered"
-  				const leadingWhiteSpace = liuMatch[1]
-  				const leadingTabs = (leadingWhiteSpace.match(/\t| {4}/g)||[])
-  				const level = leadingTabs.length
-  				const content = liuMatch[2].trim()
-  				return {type, content, level, line}
-  			}
-
-  			// list item ordered
-  			const lioMatch = line.match(/^((?:\t| {4})*)(\d+)\.\s+(.*)$/)
-  			if (lioMatch) {
-  				const type = "list_item_ordered"
-  				const leadingWhiteSpace = lioMatch[1]
-  				const leadingTabs = (leadingWhiteSpace.match(/\t| {4}/g)||[])
-  				const level = leadingTabs.length
-  				const content = lioMatch[3].trim()
-  				return {type, content, level, line}
-  			}
-
-  			// text
-  			const textMatch = line.match(/^((?:\t| {4})*)(.*)$/)
-  			if (textMatch) {
-  				const type = "text"
-  				const leadingWhiteSpace = textMatch[1]
-  				const leadingTabs = (leadingWhiteSpace.match(/\t| {4}/g)||[])
-  				const level = leadingTabs.length
-  				const content = textMatch[2].trim()
-	  			return {type, content, level, line}
-  			}
-
-  			// other
-  			return {type: "other", content: line.trim(), line}
+  			console.log(new_tokenizer(line).toString())
+  			return {type: "text", content: line, line}
   	}
 
   	function tokenize(markdown) {
