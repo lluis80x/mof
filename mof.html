@@ -260,6 +260,53 @@
   		return text
   	}
 
+  	class BlockStack {
+  		constructor() {
+  			this.stack = []
+  		}
+  		depth() {
+  			this.stack.length
+  		}
+  		block(level) {
+  			if (level >= depth - 1) {
+  				return this.stack[level]
+  			} else {
+  				return null
+  			}
+  		}
+  		open(block, html) {
+  			if (block.selfClose === true ) {
+  				html.add(block.openHtml())
+  				html.add(block.getContents())
+  				html.add(block.closeHtml())
+  				return html
+  			} else {
+	  			html.add(block.openHtml())
+	  			this.stack.push(block)
+	  			return html
+  			}
+  		}
+  		close(level, html) {
+  			const blocksToCollapse = this.stack.slice(level).reverse()
+  			blocksToCollapse.forEach((block)=>{
+  				html.add(block.closeHtml())
+  			})
+  			return html
+  		}
+  		deepest() {
+  			return this.block(this.depth() - 1)
+  		}
+  		addText(token, html) {
+  			const deepestBlock = this.deepest()
+  			if (deepestBlock && deepestBlock.displayRaw === true) {
+  				html.add(token.raw)
+  				return html
+  			}
+  			html.add(token.contents)
+  			return html
+  		}
+  	}
+
   	function renderToken(token, html, openBlocks, level) {
   			let openBlock = null
   			let text = ""
