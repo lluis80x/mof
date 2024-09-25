@@ -307,6 +307,26 @@
   		}
   	}
 
+  	class BlockType {
+  		constructor({name="", openingTag="", closingTag=""}){
+  			this.closingTag = closingTag
+  			this.openingTag = openingTag
+  		}
+  	}
+
+  	const blockTypes = {
+  		paragraph: new BlockType({
+  			openingTag: "<p>",
+  			closingTag: "</p>",
+  			keepOpen: (token) => {
+  				if (token.markers[0] === tokens.text) {
+  					return true
+  				}
+  				return false
+  			},
+  		}),
+  	}
+
   	function renderToken(token, html, openBlocks, level) {
   			let openBlock = null
   			let text = ""
