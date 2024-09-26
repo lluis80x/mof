@@ -169,6 +169,16 @@
   			this.raw = line
   			this.options = null
   		}
+  		isLastMarker() {
+  			if (markers.length === 1) {
+  				return true
+  			}
+  			return false
+  		}
+  		removeFirstMarker() {
+  			this.markers.shift()
+  			return this
+  		}
   		toString() {
   			const markers = this.markers
   				.reduce((acc, marker) => acc += marker.name + ", ", "")
@@ -180,7 +190,6 @@
   					.join(", ")
   				options = `options: [${optionsList}]`
   			}
-
   			return `token: ${markers}"${this.contents}"; ${options} raw: "${this.raw}"`
   		}
   	}
@@ -265,14 +274,13 @@
   			this.stack = []
   		}
   		depth() {
-  			this.stack.length
+  			return this.stack.length
   		}
   		block(level) {
-  			if (level >= depth - 1) {
+  			if (level >= this.depth() - 1) {
   				return this.stack[level]
-  			} else {
-  				return null
   			}
+  			return null
   		}
   		open(block, html) {
   			if (block.selfClose === true ) {
@@ -294,10 +302,14 @@
   			return html
   		}
   		deepest() {
+  			if (this.depth() === 0) {
+  				return null
+  			}
   			return this.block(this.depth() - 1)
   		}
   		addText(token, html) {
   			const deepestBlock = this.deepest()
+  			// TODO: the following should be handled by a block or blocktype method
   			if (deepestBlock && deepestBlock.displayRaw === true) {
   				html.add(token.raw)
   				return html
@@ -308,16 +320,30 @@
   	}
 
   	class BlockType {
-  		constructor({name="", openingTag="", closingTag=""}){
-  			this.closingTag = closingTag
+  		constructor({name="", openingTag=()=>"", closingTag=()=>"", keepOpen=()=>false, processToken=null, getContents=null}){
+  			this.name = name
   			this.openingTag = openingTag
+  			this.closingTag = closingTag
+  			this.keepOpen = keepOpen
+  			if (processToken) {
+  				this.processToken = processToken
+  			}
+  			if (getContents) {
+  				this.getContents = getContents
+  			}
   		}
+			processToken(token) {
+				return token.removeFirstMarker()
+			}
+			getContents(token) {
+				return token.contents
+			}
   	}
 
   	const blockTypes = {
   		paragraph: new BlockType({
-  			openingTag: "<p>",
-  			closingTag: "</p>",
+  			openingTag: (token) => "<p>",
+  			closingTag: (token) => "</p>",
   			keepOpen: (token) => {
   				if (token.markers[0] === tokens.text) {
   					return true
@@ -325,7 +351,34 @@
   				return false
   			},
   		}),
+
+  		codeblock: new BlockType({
+  			openingTag: (token) => "<pre><code>",
+  			closingTag: (token) => "</code></pre>",
+  			keepOpen: (token) => {
+  				if (token.markers[0] === tokens.codefence) {
+  					return false
+  				}
+  				return true
+  			},
+  			processToken: (token) => {
+  				return null
+  			},
+  		}),
+
   	}
+
+  	class HtmlBuilder {
+		  constructor() {
+		    this.output = ""
+		  }
+		  add(content) {
+		    this.output += content
+		  }
+		  getOutput() {
+		    return this.output
+		  }
+		}
 
   	function renderToken(token, html, openBlocks, level) {
   			let openBlock = null
