@@ -162,15 +162,15 @@
   		markers.text,
   	]
 
-  	class Token {
-  		constructor(line) {
-  			this.markers = []
-  			this.contents = ""
-  			this.raw = line
-  			this.options = null
-  		}
-  		isLastMarker() {
-  			if (markers.length === 1) {
+ 	class Token {
+ 		constructor(line) {
+ 			this.markers = []
+ 			this.contents = ""
+ 			this.raw = line
+ 			this.options = null
+ 		}
+ 		isLastMarker() {
+  			if (this.markers.length === 1) {
   				return true
   			}
   			return false
@@ -194,7 +194,7 @@
   		}
   	}
 
-  	function new_tokenizer(line, token = new Token(line)) {
+  	function tokenizer(line, token = new Token(line)) {
   		for (let i = 0; i < markersList.length; i++) {
   			const marker = markersList[i]
   			const match = marker.match(line)
@@ -206,24 +206,12 @@
 					}
 					break
 				}
-  		}
+	  		}
 
   		if (token.markers.at(-1).terminal === false) {
-  			token = new_tokenizer(token.contents, token)
+  			token = tokenizer(token.contents, token)
   		}
 			return token
-  	}
-
-  	function tokenizeLine(line) {
-  			console.log(new_tokenizer(line).toString())
-  			return {type: "text", content: line, line}
-  	}
-
-  	function tokenize(markdown) {
-  		const lines = markdown.split("\n")
-  		const tokens = lines.map(line => tokenizeLine(line))
-  		console.log("Tokens:", tokens)
-  		return tokens
   	}
 
   	function renderInLine(text) {
@@ -277,10 +265,10 @@
   			return this.stack.length
   		}
   		block(level) {
-  			if (level >= this.depth() - 1) {
-  				return this.stack[level]
-  			}
-  			return null
+  			if (level < 0 || level >= this.depth()) {
+					return null
+				}
+				return this.stack[level]
   		}
   		open(block, html) {
   			if (block.selfClose === true ) {
@@ -299,6 +287,7 @@
   			blocksToCollapse.forEach((block)=>{
   				html.add(block.closeHtml())
   			})
+				this.stack.splice(level)
   			return html
   		}
   		deepest() {
@@ -311,20 +300,55 @@
   			const deepestBlock = this.deepest()
   			// TODO: the following should be handled by a block or blocktype method
   			if (deepestBlock && deepestBlock.displayRaw === true) {
-  				html.add(token.raw)
+  				html.add(token.raw + "\n")
   				return html
   			}
-  			html.add(token.contents)
+  			if (deepestBlock && deepestBlock.type.name === "paragraph") {
+  				if (deepestBlock.hasText === true) {
+  					html.add("<br>")
+  				}
+  				html.add(renderInLine(token.contents))
+  				deepestBlock.hasText = true
+  				return html
+  			}
+  			html.add(renderInLine(token.contents))
   			return html
   		}
   	}
 
+  	class Block {
+  		constructor(type, token) {
+  			this.type = type
+  			this.token = token
+  			this.selfClose = !!type.selfClose
+  			this.displayRaw = !!type.displayRaw
+  			this.hasText = false
+  		}
+  		openHtml() {
+  			return this.type.openingTag(this.token, this)
+  		}
+  		closeHtml() {
+  			return this.type.closingTag(this.token, this)
+  		}
+  		keepOpen(token) {
+  			return this.type.keepOpen(token, this)
+  		}
+  		processToken(token) {
+  			return this.type.processToken(token, this)
+  		}
+  		getContents() {
+  			return this.type.getContents(this.token, this)
+  		}
+  	}
+
   	class BlockType {
-  		constructor({name="", openingTag=()=>"", closingTag=()=>"", keepOpen=()=>false, processToken=null, getContents=null}){
+  		constructor({name="", openingTag=()=>"", closingTag=()=>"", keepOpen=()=>false, processToken=null, getContents=null, selfClose=false, displayRaw=false}){
   			this.name = name
   			this.openingTag = openingTag
   			this.closingTag = closingTag
   			this.keepOpen = keepOpen
+  			this.selfClose = selfClose
+  			this.displayRaw = displayRaw
   			if (processToken) {
   				this.processToken = processToken
   			}
@@ -342,10 +366,11 @@
 
   	const blockTypes = {
   		paragraph: new BlockType({
+  			name: "paragraph",
   			openingTag: (token) => "<p>",
   			closingTag: (token) => "</p>",
   			keepOpen: (token) => {
-  				if (token.markers[0] === tokens.text) {
+  				if (token.markers[0] === markers.text) {
   					return true
   				}
   				return false
@@ -353,10 +378,11 @@
   		}),
 
   		codeblock: new BlockType({
+  			name: "codeblock",
   			openingTag: (token) => "<pre><code>",
   			closingTag: (token) => "</code></pre>",
   			keepOpen: (token) => {
-  				if (token.markers[0] === tokens.codefence) {
+  				if (token.markers[0] === markers.codefence) {
   					return false
   				}
   				return true
@@ -364,8 +390,79 @@
   			processToken: (token) => {
   				return null
   			},
+  			displayRaw: true,
   		}),
 
+  		header: new BlockType({
+  			name: "header",
+  			openingTag: (token) => {
+  				const level = token.options?.headerLevel || 1
+  				return `<h${level}>`
+  			},
+  			closingTag: (token) => {
+  				const level = token.options?.headerLevel || 1
+  				return `</h${level}>`
+  			},
+  			keepOpen: () => false,
+  			getContents: (token) => renderInLine(token.contents),
+  			selfClose: true,
+  		}),
+
+  		thematic_break: new BlockType({
+  			name: "thematic_break",
+  			openingTag: () => "<hr>",
+  			closingTag: () => "",
+  			keepOpen: () => false,
+  			getContents: () => "",
+  			selfClose: true,
+  		}),
+
+  		blockquote: new BlockType({
+  			name: "blockquote",
+  			openingTag: () => "<blockquote>",
+  			closingTag: () => "</blockquote>",
+  			keepOpen: (token) => {
+  				return token.markers[0] === markers.quote
+  			},
+  			processToken: (token) => {
+  				if (token.markers[0] === markers.quote) {
+  					return token.removeFirstMarker()
+  				}
+  				return token
+  			},
+  		}),
+
+  		ul: new BlockType({
+  			name: "ul",
+  			openingTag: () => "<ul>",
+  			closingTag: () => "</ul>",
+  			keepOpen: (token) => token.markers[0] === markers.liu,
+  		}),
+
+  		ol: new BlockType({
+  			name: "ol",
+  			openingTag: () => "<ol>",
+  			closingTag: () => "</ol>",
+  			keepOpen: (token) => token.markers[0] === markers.lio,
+  		}),
+
+  		liu: new BlockType({
+  			name: "liu",
+  			openingTag: () => "<li>",
+  			closingTag: () => "</li>",
+  			keepOpen: () => false,
+  			getContents: (token) => renderInLine(token.contents),
+  			selfClose: true,
+  		}),
+
+  		lio: new BlockType({
+  			name: "lio",
+  			openingTag: () => "<li>",
+  			closingTag: () => "</li>",
+  			keepOpen: () => false,
+  			getContents: (token) => renderInLine(token.contents),
+  			selfClose: true,
+  		}),
   	}
 
   	class HtmlBuilder {
@@ -380,152 +477,122 @@
 		  }
 		}
 
-  	function renderToken(token, html, openBlocks, level) {
-  			let openBlock = null
-  			let text = ""
-  			const depth = ( openBlocks.length - level )
-
-  			if (depth > 0 && level <= depth) {
-  				openBlock = openBlocks[level]
-  			}
-
-  			if (openBlock === null) {
-	  			switch(token.type) {
-
-	  				case "header":
-			  			text = renderInLine(token.content)
-	  					html += `<h${token.level}>${text}</h${token.level}>`
-	  					break
-
-	  				case "code_fence":
-  						openBlocks.push("code")
-  						html += "<pre><code>"
-	  					break
-
-		  			case "text":
-		  				// open paragraph
-	  					openBlocks.push("paragraph")
-			  			text = renderInLine(token.content)
-	  					html += `<p>${text}`
-	  					break
-
-	  				case "thematic_break":
-	  					html += `<hr>`
-	  					break
-
-	  				case "list_item_unordered":
-	  					text = renderInLine(token.content)
-	  					openBlocks.push({type: "ul", level: token.level})
-	  					for (let i = 0; i <= token.level; i++) {
-	  						html += `<ul>`
-	  					}
-	  					html += `<li>${text}</li>`
-	  					break
-
-	  				case "list_item_ordered":
-	  					text = renderInLine(token.content)
-	  					html += `<ol><li>${text}</li></ol>`
-	  					break
-	  			}
-
-  				return html
-
-  			}
-
-  			if (openBlock==="code") {
-  				if (token.type !== "code_fence") {
-  					// add unformatted line to code node
-						html += `${token.line}<br>`
-  				} else {
-  					// close code node
-						openBlocks.pop()
-  					html += "</pre></code>"
-  				}
-					return html
+		function closeBlocksIfNeeded(token, stack, html) {
+			for (let i = 0; i < stack.depth(); i++) {
+				const block = stack.block(i)
+				if (!block || block.keepOpen(token) === true) {
+					continue
 				}
+				stack.close(i, html)
+				return block.type.name === "codeblock" && token.markers[0] === markers.codefence
+			}
+			return false
+		}
 
-				if (openBlock==="paragraph") {
-					if (token.type === "text") {
-		  			text = renderInLine(token.content)
-						html += `<br>${text}`
-						return html
-					} else if (token.type === "blank_line") {
-						html += "</p>"
-						openBlocks.pop()
-						return html
-					} else {
-						html += "</p>"
-						openBlocks.pop()
-						return renderToken(token, html, openBlocks, level)
-					}
+		function consumeOpenBlockMarkers(token, stack) {
+			for (let i = 0; i < stack.depth(); i++) {
+				const block = stack.block(i)
+				if (block && block.type.name === "blockquote" && token.markers[0] === markers.quote) {
+					token = token.removeFirstMarker()
 				}
+			}
+			return token
+		}
 
-				if (typeof openBlock === "object" && openBlock.type === "ul") {
-
-					if (token.type === "list_item_unordered") {
-		  			text = renderInLine(token.content)
-						if (token.level < openBlock.level) {
-	  					for (let i = 0; i < openBlock.level - token.level; i++) {
-	  						html += `</ul>`
-	  					}		
-	  					openBlock.level = token.level
-	  					html += `<li>${text}</li>`
-	  					return html
-
-						} else if (token.level === openBlock.level) {
-	  						html += `<li>${text}</li>`
-	  						return html
-
-						} else if (token.level > openBlock.level) {
-	  					for (let i = 0; i < token.level - openBlock.level; i++) {
-	  						html += `<ul>`
-	  					}
-	  					openBlock.level = token.level
-	  					html += `<li>${text}</li>`
-	  					return html
-
-						}
-
-					} else if (token.type === "blank_line") {
-						if (depth === level) {
-							html += ""
-						} else if (depth > level) {
-		  				html += renderToken(token, html, openBlocks, (level + 1))							
-						}
-						return html
-
-					} else if (token.type === "text" && token.level > 0) {
-		  			html += renderToken(token, html, openBlocks, (level + 1))
-						return html
-
-					} else {
-  					for (let i = 0; i <= openBlock.level; i++) {
-  						html += `</ul>`
-  						openBlocks.pop()
-  					}					
-						return renderToken(token, html, openBlocks, level)
-  				}
+		function openBlockForMarker(marker, token, stack, html) {
+			if (marker === markers.blank) {
+				return null
+			}
+			if (marker === markers.tab) {
+				return token.removeFirstMarker()
+			}
+			if (marker === markers.quote) {
+				const block = new Block(blockTypes.blockquote, token)
+				stack.open(block, html)
+				return block.processToken(token)
+			}
+			if (marker === markers.codefence) {
+				const block = new Block(blockTypes.codeblock, token)
+				stack.open(block, html)
+				return null
+			}
+			if (marker === markers.header) {
+				const block = new Block(blockTypes.header, token)
+				stack.open(block, html)
+				return null
+			}
+			if (marker === markers.break) {
+				const block = new Block(blockTypes.thematic_break, token)
+				stack.open(block, html)
+				return null
+			}
+			if (marker === markers.liu) {
+				const deepest = stack.deepest()
+				if (!deepest || deepest.type.name !== "ul") {
+					stack.open(new Block(blockTypes.ul, token), html)
 				}
+				stack.open(new Block(blockTypes.liu, token), html)
+				return null
+			}
+			if (marker === markers.lio) {
+				const deepest = stack.deepest()
+				if (!deepest || deepest.type.name !== "ol") {
+					stack.open(new Block(blockTypes.ol, token), html)
+				}
+				stack.open(new Block(blockTypes.lio, token), html)
+				return null
+			}
+			if (marker === markers.text) {
+				const deepest = stack.deepest()
+				if (!deepest || deepest.type.name !== "paragraph") {
+					stack.open(new Block(blockTypes.paragraph, token), html)
+				}
+				return token.removeFirstMarker()
+			}
+			return token
+		}
 
-  	}
+		function parseLine(line, stack, html) {
+			let token = tokenizer(line)
 
-  	function render(tokens) {
+			if (closeBlocksIfNeeded(token, stack, html) === true) {
+				return
+			}
 
-  		let html = ""
-  		let text = ""
-  		let openBlocks = []
-  		let openBlock = ""
-  		let level = 0
+			token = consumeOpenBlockMarkers(token, stack)
 
-  		tokens.forEach(token => html += renderToken(token, "", openBlocks, level))
+			const deepest = stack.deepest()
+			if (deepest && deepest.type.name === "codeblock") {
+				if (token.markers[0] === markers.codefence) {
+					stack.close(stack.depth() - 1, html)
+					return
+				}
+				stack.addText(token, html)
+				return
+			}
 
-  		return html
-  	}
+			while (token && token.markers.length > 0) {
+				const marker = token.markers[0]
+				token = openBlockForMarker(marker, token, stack, html)
+				if (token === null) {
+					return
+				}
+			}
+
+			if (token && token.contents !== "") {
+				stack.addText(token, html)
+			}
+		}
 
 		function parseMarkdown(markdown) {
-			const tokens = tokenize(markdown.trim())
-			const html = render(tokens)
-			return html
+			const html = new HtmlBuilder()
+			const stack = new BlockStack()
+			const lines = markdown.split("\n")
+			lines.forEach((line) => parseLine(line, stack, html))
+			if (stack.depth() > 0) {
+				stack.close(0, html)
+			}
+			return html.getOutput()
 		}
 
 		function showHtml(htmlOutput) {
