@@ -304,11 +304,7 @@
   				return html
   			}
   			if (deepestBlock && deepestBlock.type.name === "paragraph") {
-  				if (deepestBlock.hasText === true) {
-  					html.add("<br>")
-  				}
-  				html.add(renderInLine(token.contents))
-  				deepestBlock.hasText = true
+  				deepestBlock.lines.push(token.contents)
   				return html
   			}
   			html.add(renderInLine(token.contents))
@@ -324,6 +320,8 @@
   			this.displayRaw = !!type.displayRaw
   			this.hasText = false
   			this.requiresTab = !!options.requiresTab
+  			this.lines = []
+  			this.setextLevel = null
   		}
   		openHtml() {
   			return this.type.openingTag(this.token, this)
@@ -368,8 +366,19 @@
   	const blockTypes = {
   		paragraph: new BlockType({
   			name: "paragraph",
-  			openingTag: (token) => "<p>",
-  			closingTag: (token) => "</p>",
+  			openingTag: () => "",
+  			closingTag: (token, block) => {
+  				const text = block.lines
+  					.map((line) => renderInLine(line))
+  					.join("<br>")
+  				if (block.setextLevel === 1) {
+  					return `<h1>${text}</h1>`
+  				}
+  				if (block.setextLevel === 2) {
+  					return `<h2>${text}</h2>`
+  				}
+  				return `<p>${text}</p>`
+  			},
   			keepOpen: (token) => {
   				if (token.markers[0] === markers.text) {
   					return true
@@ -474,18 +483,16 @@
   			name: "liu",
   			openingTag: () => "<li>",
   			closingTag: () => "</li>",
-  			keepOpen: () => false,
-  			getContents: (token) => renderInLine(token.contents),
-  			selfClose: true,
+  			keepOpen: () => true,
+  			processToken: (token) => token.removeFirstMarker(),
   		}),
 
   		lio: new BlockType({
   			name: "lio",
   			openingTag: () => "<li>",
   			closingTag: () => "</li>",
-  			keepOpen: () => false,
-  			getContents: (token) => renderInLine(token.contents),
-  			selfClose: true,
+  			keepOpen: () => true,
+  			processToken: (token) => token.removeFirstMarker(),
   		}),
   	}
 
@@ -556,16 +563,18 @@
 				if (!deepest || deepest.type.name !== "ul") {
 					stack.open(new Block(blockTypes.ul, token, {requiresTab: false}), html)
 				}
-				stack.open(new Block(blockTypes.liu, token), html)
-				return null
+				const li = new Block(blockTypes.liu, token)
+				stack.open(li, html)
+				return li.processToken(token)
 			}
 			if (marker === markers.lio) {
 				const deepest = stack.deepest()
 				if (!deepest || deepest.type.name !== "ol") {
 					stack.open(new Block(blockTypes.ol, token, {requiresTab: false}), html)
 				}
-				stack.open(new Block(blockTypes.lio, token), html)
-				return null
+				const li = new Block(blockTypes.lio, token)
+				stack.open(li, html)
+				return li.processToken(token)
 			}
 			if (marker === markers.text) {
 				const deepest = stack.deepest()
@@ -591,6 +600,23 @@
 					}
 					stack.addText(token, html)
 					return null
+				}
+
+				if (block.type.name === "paragraph") {
+					const setextMatch = token.raw.match(/^\s{0,3}(=+|-+)\s*$/)
+					if (setextMatch && block.lines.length > 0) {
+						block.setextLevel = setextMatch[1][0] === "=" ? 1 : 2
+						stack.close(i, html)
+						return null
+					}
+				}
+
+				if (
+					(block.type.name === "liu" || block.type.name === "lio") &&
+					(token.markers[0] === markers.liu || token.markers[0] === markers.lio)
+				) {
+					stack.close(i, html)
+					return token
 				}
 
 				if (block.keepOpen(token) !== true) {
