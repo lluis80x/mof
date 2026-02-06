@@ -317,12 +317,13 @@
   	}
 
   	class Block {
-  		constructor(type, token) {
+  		constructor(type, token, options = {}) {
   			this.type = type
   			this.token = token
   			this.selfClose = !!type.selfClose
   			this.displayRaw = !!type.displayRaw
   			this.hasText = false
+  			this.requiresTab = !!options.requiresTab
   		}
   		openHtml() {
   			return this.type.openingTag(this.token, this)
@@ -375,6 +376,7 @@
   				}
   				return false
   			},
+  			processToken: (token) => token.removeFirstMarker(),
   		}),
 
   		codeblock: new BlockType({
@@ -436,14 +438,36 @@
   			name: "ul",
   			openingTag: () => "<ul>",
   			closingTag: () => "</ul>",
-  			keepOpen: (token) => token.markers[0] === markers.liu,
+  			keepOpen: (token, block) => {
+  				if (block.requiresTab) {
+  					return token.markers[0] === markers.tab
+  				}
+  				return token.markers[0] === markers.liu || token.markers[0] === markers.tab
+  			},
+  			processToken: (token, block) => {
+  				if (block.requiresTab && token.markers[0] === markers.tab) {
+  					return token.removeFirstMarker()
+  				}
+  				return token
+  			},
   		}),
 
   		ol: new BlockType({
   			name: "ol",
   			openingTag: () => "<ol>",
   			closingTag: () => "</ol>",
-  			keepOpen: (token) => token.markers[0] === markers.lio,
+  			keepOpen: (token, block) => {
+  				if (block.requiresTab) {
+  					return token.markers[0] === markers.tab
+  				}
+  				return token.markers[0] === markers.lio || token.markers[0] === markers.tab
+  			},
+  			processToken: (token, block) => {
+  				if (block.requiresTab && token.markers[0] === markers.tab) {
+  					return token.removeFirstMarker()
+  				}
+  				return token
+  			},
   		}),
 
   		liu: new BlockType({
@@ -477,26 +501,23 @@
 		  }
 		}
 
-		function closeBlocksIfNeeded(token, stack, html) {
-			for (let i = 0; i < stack.depth(); i++) {
+		function deepestListType(stack) {
+			for (let i = stack.depth() - 1; i >= 0; i--) {
 				const block = stack.block(i)
-				if (!block || block.keepOpen(token) === true) {
-					continue
+				if (block && block.type.name === "ul") {
+					return blockTypes.ul
 				}
-				stack.close(i, html)
-				return block.type.name === "codeblock" && token.markers[0] === markers.codefence
+				if (block && block.type.name === "ol") {
+					return blockTypes.ol
+				}
 			}
-			return false
+			return null
 		}
 
-		function consumeOpenBlockMarkers(token, stack) {
-			for (let i = 0; i < stack.depth(); i++) {
-				const block = stack.block(i)
-				if (block && block.type.name === "blockquote" && token.markers[0] === markers.quote) {
-					token = token.removeFirstMarker()
-				}
-			}
-			return token
+		function hasListItemMarker(token) {
+			return token.markers.some(
+				(marker) => marker === markers.liu || marker === markers.lio
+			)
 		}
 
 		function openBlockForMarker(marker, token, stack, html) {
@@ -504,6 +525,10 @@
 				return null
 			}
 			if (marker === markers.tab) {
+				const listType = deepestListType(stack)
+				if (listType && hasListItemMarker(token)) {
+					stack.open(new Block(listType, token, {requiresTab: true}), html)
+				}
 				return token.removeFirstMarker()
 			}
 			if (marker === markers.quote) {
@@ -529,7 +554,7 @@
 			if (marker === markers.liu) {
 				const deepest = stack.deepest()
 				if (!deepest || deepest.type.name !== "ul") {
-					stack.open(new Block(blockTypes.ul, token), html)
+					stack.open(new Block(blockTypes.ul, token, {requiresTab: false}), html)
 				}
 				stack.open(new Block(blockTypes.liu, token), html)
 				return null
@@ -537,7 +562,7 @@
 			if (marker === markers.lio) {
 				const deepest = stack.deepest()
 				if (!deepest || deepest.type.name !== "ol") {
-					stack.open(new Block(blockTypes.ol, token), html)
+					stack.open(new Block(blockTypes.ol, token, {requiresTab: false}), html)
 				}
 				stack.open(new Block(blockTypes.lio, token), html)
 				return null
@@ -552,22 +577,41 @@
 			return token
 		}
 
+		function continueOpenBlocks(token, stack, html) {
+			for (let i = 0; i < stack.depth(); i++) {
+				const block = stack.block(i)
+				if (!block) {
+					continue
+				}
+
+				if (block.type.name === "codeblock") {
+					if (token.markers[0] === markers.codefence) {
+						stack.close(i, html)
+						return null
+					}
+					stack.addText(token, html)
+					return null
+				}
+
+				if (block.keepOpen(token) !== true) {
+					stack.close(i, html)
+					return token
+				}
+
+				const nextToken = block.processToken(token)
+				if (nextToken === null) {
+					return null
+				}
+				token = nextToken
+			}
+			return token
+		}
+
 		function parseLine(line, stack, html) {
 			let token = tokenizer(line)
 
-			if (closeBlocksIfNeeded(token, stack, html) === true) {
-				return
-			}
-
-			token = consumeOpenBlockMarkers(token, stack)
-
-			const deepest = stack.deepest()
-			if (deepest && deepest.type.name === "codeblock") {
-				if (token.markers[0] === markers.codefence) {
-					stack.close(stack.depth() - 1, html)
-					return
-				}
-				stack.addText(token, html)
+			token = continueOpenBlocks(token, stack, html)
+			if (token === null) {
 				return
 			}
 
