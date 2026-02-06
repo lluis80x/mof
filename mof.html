@@ -334,6 +334,7 @@
   			this.lines = []
   			this.setextLevel = null
   			this.pendingParagraphBreak = false
+  			this.listBreakPending = false
   		}
   		openHtml() {
   			return this.type.openingTag(this.token, this)
@@ -556,11 +557,25 @@
 			}
 		}
 
+		function deepestListBlock(stack) {
+			for (let i = stack.depth() - 1; i >= 0; i--) {
+				const block = stack.block(i)
+				if (block && (block.type.name === "ul" || block.type.name === "ol")) {
+					return block
+				}
+			}
+			return null
+		}
+
 		function openBlockForMarker(marker, token, stack, html) {
 			if (marker === markers.blank) {
 				const deepest = stack.deepest()
 				if (deepest && (deepest.type.name === "liu" || deepest.type.name === "lio")) {
 					deepest.pendingParagraphBreak = true
+					const listBlock = deepestListBlock(stack)
+					if (listBlock) {
+						listBlock.listBreakPending = true
+					}
 					return null
 				}
 				return null
@@ -634,6 +649,17 @@
 					continue
 				}
 
+				if (
+					(block.type.name === "ul" || block.type.name === "ol") &&
+					block.listBreakPending &&
+					token.markers[0] === markers.text &&
+					!hasListItemMarker(token)
+				) {
+					block.listBreakPending = false
+					stack.close(i, html)
+					return token
+				}
+
 				if (block.type.name === "codeblock") {
 					if (token.markers[0] === markers.codefence) {
 						stack.close(i, html)
@@ -697,6 +723,16 @@
 				if (block.keepOpen(token) !== true) {
 					stack.close(i, html)
 					return token
+				}
+
+				if (
+					(block.type.name === "ul" || block.type.name === "ol") &&
+					block.listBreakPending &&
+					(token.markers[0] === markers.liu ||
+						token.markers[0] === markers.lio ||
+						token.markers[0] === markers.tab)
+				) {
+					block.listBreakPending = false
 				}
 
 				const nextToken = block.processToken(token)
