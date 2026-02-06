@@ -629,6 +629,23 @@
 					return token
 				}
 
+				if (
+					(block.type.name === "ul" || block.type.name === "ol") &&
+					token.markers[0] === markers.text
+				) {
+					let hasListItemBelow = false
+					for (let j = i + 1; j < stack.depth(); j++) {
+						const below = stack.block(j)
+						if (below && (below.type.name === "liu" || below.type.name === "lio")) {
+							hasListItemBelow = true
+							break
+						}
+					}
+					if (hasListItemBelow) {
+						continue
+					}
+				}
+
 				if (block.keepOpen(token) !== true) {
 					stack.close(i, html)
 					return token
