@@ -114,7 +114,7 @@
 
   	  break: new Marker ({
   	  	name: "thematic_break",
-  			matcher: /^([*_ -])\1{2,}$/,
+  			matcher: /^\s{0,3}((\*\s*){3,}|(-\s*){3,}|(_\s*){3,})$/,
   			setContents: line => "",
   		}),
 
@@ -671,7 +671,10 @@
 
 				if (block.type.name === "paragraph") {
 					const setextMatch = token.raw.match(/^\s{0,3}(=+|-+)\s*$/)
-					if (setextMatch && block.lines.length > 0) {
+					if (
+						setextMatch &&
+						block.lines.length > 0
+					) {
 						block.setextLevel = setextMatch[1][0] === "=" ? 1 : 2
 						stack.close(i, html)
 						return null
