@@ -23,6 +23,9 @@ Link to [[README]] file.
 > > subquote
 >
 > further continuation
+> * List item in quote
+> * List item 2
+> 	* Sub-item 2.1
 
 ~~~
 Fenced code
@@ -50,7 +53,7 @@ Despite incorrect formatting of the markdown text, the header causes the paragra
 
 ## Lists
 
-### Unordered List ###
+### Unordered List
 
 * Item 1
 * Item 2
@@ -66,10 +69,8 @@ The following list should have nested lists:
 		* Sub-Nested *Item* 2.3.1
 
 * Item 3:
-
-	This is some extra info on the item 3, it shouldn't break the list.
-
-	This is still inside the list, but a different paragraph.
+	This is some extra info on the item 3, it shouldn't break the list or list item.
+	This is still inside the list item, but a different paragraph.
 
 * Item 4
 * Item 5
@@ -81,15 +82,14 @@ This paragraph breaks the list.
 
 * This is a new list.
 * This unordered list has a sub-list that is ordered:
-
-	10. Nested ordered item 1
+	1. Nested ordered item 1
 	1. Nested ordered item 2
-	5. Nested ordered item 3
+	1. Nested ordered item 3
 
 ### Ordered List
 
-1. Item 1
-2. Item 2
+10000. Item 1
+200. Item 2
 2. Item 3
 
   ------------
@@ -99,3 +99,47 @@ This paragraph breaks the list.
 Go to google: [google](https://google.com)
 
 Nasa logo: ![alt text](https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/NASA_logo.svg/290px-NASA_logo.svg.png "Test image, Nasa logo")
+
+******
+
+Setext Title
+=========
+
+Setext Subtitle
+---------
+
+#not a title
+
+Some text
+
+	tabbed text
+
+* Item 1
+
+* Item 2
+	* Sub-item 2.1
+	* Sub-item 2.2
+
+1. Ordered item 1
+	* Sub-item 1.1
+	* Sub-item 1.2
+
+2. Ordered item 2
+
+******
+
+> quote
+> still in same quote
+> > sub-quote
+
+>another quote
+
+	> quote inside tab
+
+~~~~
+code
+~~~~
+
+
+
+
