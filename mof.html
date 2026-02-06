@@ -86,7 +86,7 @@
 
   	  quote: new Marker ({
   	  	name: ">",
-  			matcher: /^\s{0,3}>\s{0,3}(.*)$/,
+  			matcher: /^\s{0,3}>\ ?(.*)$/,
   			terminal: false,
   			setContents(line) {
   				const new_line = line.match(this.matcher)[1]
@@ -479,22 +479,32 @@
   			},
   		}),
 
-  		liu: new BlockType({
-  			name: "liu",
-  			openingTag: () => "<li>",
-  			closingTag: () => "</li>",
-  			keepOpen: () => true,
-  			processToken: (token) => token.removeFirstMarker(),
-  		}),
+		liu: new BlockType({
+			name: "liu",
+			openingTag: () => "<li>",
+			closingTag: () => "</li>",
+			keepOpen: () => true,
+			processToken: (token) => {
+				if (token.markers[0] === markers.liu) {
+					return token.removeFirstMarker()
+				}
+				return token
+			},
+		}),
 
-  		lio: new BlockType({
-  			name: "lio",
-  			openingTag: () => "<li>",
-  			closingTag: () => "</li>",
-  			keepOpen: () => true,
-  			processToken: (token) => token.removeFirstMarker(),
-  		}),
-  	}
+		lio: new BlockType({
+			name: "lio",
+			openingTag: () => "<li>",
+			closingTag: () => "</li>",
+			keepOpen: () => true,
+			processToken: (token) => {
+				if (token.markers[0] === markers.lio) {
+					return token.removeFirstMarker()
+				}
+				return token
+			},
+		}),
+	}
 
   	class HtmlBuilder {
 		  constructor() {
