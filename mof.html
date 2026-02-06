@@ -322,6 +322,7 @@
   			this.requiresTab = !!options.requiresTab
   			this.lines = []
   			this.setextLevel = null
+  			this.pendingParagraphBreak = false
   		}
   		openHtml() {
   			return this.type.openingTag(this.token, this)
@@ -479,32 +480,32 @@
   			},
   		}),
 
-		liu: new BlockType({
-			name: "liu",
-			openingTag: () => "<li>",
-			closingTag: () => "</li>",
-			keepOpen: () => true,
-			processToken: (token) => {
-				if (token.markers[0] === markers.liu) {
-					return token.removeFirstMarker()
-				}
-				return token
-			},
-		}),
+  		liu: new BlockType({
+  			name: "liu",
+  			openingTag: () => "<li>",
+  			closingTag: () => "</li>",
+  			keepOpen: () => true,
+  			processToken: (token) => {
+  				if (token.markers[0] === markers.liu) {
+  					return token.removeFirstMarker()
+  				}
+  				return token
+  			},
+  		}),
 
-		lio: new BlockType({
-			name: "lio",
-			openingTag: () => "<li>",
-			closingTag: () => "</li>",
-			keepOpen: () => true,
-			processToken: (token) => {
-				if (token.markers[0] === markers.lio) {
-					return token.removeFirstMarker()
-				}
-				return token
-			},
-		}),
-	}
+  		lio: new BlockType({
+  			name: "lio",
+  			openingTag: () => "<li>",
+  			closingTag: () => "</li>",
+  			keepOpen: () => true,
+  			processToken: (token) => {
+  				if (token.markers[0] === markers.lio) {
+  					return token.removeFirstMarker()
+  				}
+  				return token
+  			},
+  		}),
+  	}
 
   	class HtmlBuilder {
 		  constructor() {
@@ -537,8 +538,20 @@
 			)
 		}
 
+		function openParagraph(stack, html) {
+			const deepest = stack.deepest()
+			if (!deepest || deepest.type.name !== "paragraph") {
+				stack.open(new Block(blockTypes.paragraph, {}), html)
+			}
+		}
+
 		function openBlockForMarker(marker, token, stack, html) {
 			if (marker === markers.blank) {
+				const deepest = stack.deepest()
+				if (deepest && (deepest.type.name === "liu" || deepest.type.name === "lio")) {
+					deepest.pendingParagraphBreak = true
+					return null
+				}
 				return null
 			}
 			if (marker === markers.tab) {
@@ -588,8 +601,13 @@
 			}
 			if (marker === markers.text) {
 				const deepest = stack.deepest()
-				if (!deepest || deepest.type.name !== "paragraph") {
-					stack.open(new Block(blockTypes.paragraph, token), html)
+				if (deepest && (deepest.type.name === "liu" || deepest.type.name === "lio")) {
+					if (deepest.pendingParagraphBreak) {
+						openParagraph(stack, html)
+						deepest.pendingParagraphBreak = false
+					}
+				} else {
+					openParagraph(stack, html)
 				}
 				return token.removeFirstMarker()
 			}
@@ -627,6 +645,23 @@
 				) {
 					stack.close(i, html)
 					return token
+				}
+
+				if (
+					(block.type.name === "ul" || block.type.name === "ol") &&
+					token.markers[0] === markers.blank
+				) {
+					let hasListItemBelow = false
+					for (let j = i + 1; j < stack.depth(); j++) {
+						const below = stack.block(j)
+						if (below && (below.type.name === "liu" || below.type.name === "lio")) {
+							hasListItemBelow = true
+							break
+						}
+					}
+					if (hasListItemBelow) {
+						continue
+					}
 				}
 
 				if (
