@@ -307,6 +307,17 @@
   				deepestBlock.lines.push(token.contents)
   				return html
   			}
+  			if (
+  				deepestBlock &&
+  				(deepestBlock.type.name === "liu" || deepestBlock.type.name === "lio")
+  			) {
+  				if (deepestBlock.hasText) {
+  					html.add("<br>")
+  				}
+  				html.add(renderInLine(token.contents))
+  				deepestBlock.hasText = true
+  				return html
+  			}
   			html.add(renderInLine(token.contents))
   			return html
   		}
@@ -605,6 +616,8 @@
 					if (deepest.pendingParagraphBreak) {
 						openParagraph(stack, html)
 						deepest.pendingParagraphBreak = false
+					} else {
+						openParagraph(stack, html)
 					}
 				} else {
 					openParagraph(stack, html)
