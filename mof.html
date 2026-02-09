@@ -145,7 +145,7 @@
   	  text: new Marker ({
   	  	name: "text",
   			matcher: /.*/,
-  			setContents: line => line.trim(),
+  			setContents: line => line.trimStart(),
   		}),
   	}
 
@@ -636,7 +636,18 @@
   				return html
   			}
   			if (deepestBlock && deepestBlock.type.name === "paragraph") {
-  				deepestBlock.lines.push(token.contents)
+  				let text = token.contents
+  				let hardBreak = false
+  				if (/[ ]{2,}$/.test(text)) {
+  					hardBreak = true
+  					text = text.replace(/[ ]+$/, "")
+  				}
+  				if (/\\$/.test(text)) {
+  					hardBreak = true
+  					text = text.slice(0, -1)
+  				}
+  				text = text.trimEnd()
+  				deepestBlock.lines.push({text, hardBreak})
   				return html
   			}
   			if (
@@ -715,9 +726,19 @@
   			name: "paragraph",
   			openingTag: () => "",
   			closingTag: (token, block) => {
-  				const text = block.lines
-  					.map((line) => renderInLine(line))
-  					.join("<br>")
+  				let text = ""
+  				for (let i = 0; i < block.lines.length; i++) {
+  					const line = block.lines[i]
+  					const isLast = i === block.lines.length - 1
+  					text += renderInLine(line.text)
+  					if (!isLast) {
+  						if (line.hardBreak) {
+  							text += "<br>\n"
+  						} else {
+  							text += "\n"
+  						}
+  					}
+  				}
   				if (block.setextLevel === 1) {
   					return `<h1>${text}</h1>`
   				}
@@ -761,18 +782,18 @@
   			processToken: (token) => token,
   		}),
 
-		htmlblock: new BlockType({
-			name: "htmlblock",
-			openingTag: () => "",
-			closingTag: () => "",
-			keepOpen: (token, block) => {
-				if (block.htmlEndOnBlank) {
-					return token.markers[0] !== markers.blank
-				}
-				return true
-			},
-			processToken: (token) => token,
-		}),
+			htmlblock: new BlockType({
+				name: "htmlblock",
+				openingTag: () => "",
+				closingTag: () => "",
+				keepOpen: (token, block) => {
+					if (block.htmlEndOnBlank) {
+						return token.markers[0] !== markers.blank
+					}
+					return true
+				},
+				processToken: (token) => token,
+			}),
 
   		header: new BlockType({
   			name: "header",

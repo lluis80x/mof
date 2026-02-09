@@ -11,9 +11,9 @@ This should be a paragraph.
 
 This paragraph *has **strong** within emphasis*, and `a code span`.
 
-Break lines
-without starting
-new paragraph
+Break lines \
+without starting  
+new paragraph  
 
 Link to [[README]] file.
 
