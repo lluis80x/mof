@@ -163,3 +163,9 @@ comment block line 2 -->
 
 Inline control: this is <em>inline html</em> in paragraph text.
 
+******
+
+# Autolinks
+
+* URI autolink: <https://google.com>
+* Email autolink: <user@example.com>

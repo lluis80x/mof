@@ -287,6 +287,32 @@
   		return index
   	}
 
+	function parseAutolink(text, startIndex) {
+		if (text[startIndex] !== "<") {
+			return null
+		}
+		const end = text.indexOf(">", startIndex + 1)
+		if (end === -1) {
+			return null
+		}
+		const inside = text.slice(startIndex + 1, end)
+		if (inside.length === 0 || /[\s<>]/.test(inside)) {
+			return null
+		}
+
+		const schemeAutolinkRegex = /^[A-Za-z][A-Za-z0-9+.-]{1,31}:[^\s<>]*$/
+		if (schemeAutolinkRegex.test(inside)) {
+			return {type: "autolink_uri", value: inside, end: end + 1}
+		}
+
+		const emailAutolinkRegex = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/
+		if (emailAutolinkRegex.test(inside)) {
+			return {type: "autolink_email", value: inside, end: end + 1}
+		}
+
+		return null
+	}
+
   	function parseInline(text) {
   		const tokens = []
   		let i = 0
@@ -316,6 +342,15 @@
   					continue
   				}
   			}
+
+			if (char === "<") {
+				const autolink = parseAutolink(text, i)
+				if (autolink) {
+					tokens.push(autolink)
+					i = autolink.end
+					continue
+				}
+			}
 
   			if (text.startsWith("![[", i)) {
   				const end = text.indexOf("]]", i + 3)
@@ -400,7 +435,7 @@
   			}
 
   			let start = i
-  			while (i < text.length && !"\\`[*!_".includes(text[i])) {
+  			while (i < text.length && !"\\`[*!_<".includes(text[i])) {
   				i++
   			}
   			if (start === i) {
@@ -489,6 +524,10 @@
   				url.search = params.toString()
   				const newUrl = url.toString()
   				out += `<a href="${newUrl}">${token.value}</a>`
+  			} else if (token.type === "autolink_uri") {
+  				out += `<a href="${token.value}">${token.value}</a>`
+  			} else if (token.type === "autolink_email") {
+  				out += `<a href="mailto:${token.value}">${token.value}</a>`
   			}
   		}
   		return out
