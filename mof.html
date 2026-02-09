@@ -214,47 +214,290 @@
 			return token
   	}
 
+  	function parseLinkDestination(text, startIndex) {
+  		let i = startIndex
+  		while (i < text.length && text[i] === " ") {
+  			i++
+  		}
+  		let urlStart = i
+  		while (i < text.length && text[i] !== " " && text[i] !== ")") {
+  			i++
+  		}
+  		if (i === urlStart) {
+  			return null
+  		}
+  		const url = text.slice(urlStart, i)
+  		while (i < text.length && text[i] === " ") {
+  			i++
+  		}
+  		let title = null
+  		if (text[i] === "\"") {
+  			i++
+  			const titleStart = i
+  			while (i < text.length && text[i] !== "\"") {
+  				i++
+  			}
+  			title = text.slice(titleStart, i)
+  			if (text[i] !== "\"") {
+  				return null
+  			}
+  			i++
+  			while (i < text.length && text[i] === " ") {
+  				i++
+  			}
+  		}
+  		if (text[i] !== ")") {
+  			return null
+  		}
+  		return {url, title, end: i + 1}
+  	}
+
+  	function isWhitespace(char) {
+  		return /\s/.test(char)
+  	}
+
+  	function isPunctuation(char) {
+  		return /[!-/:-@[-`{-~]/.test(char)
+  	}
+
+  	function findMatchingBracket(text, startIndex) {
+  		let depth = 0
+  		for (let i = startIndex; i < text.length; i++) {
+  			if (text[i] === "\\") {
+  				i++
+  				continue
+  			}
+  			if (text[i] === "[") {
+  				depth++
+  				continue
+  			}
+  			if (text[i] === "]") {
+  				if (depth === 0) {
+  					return i
+  				}
+  				depth--
+  			}
+  		}
+  		return -1
+  	}
+
+  	function findMatchingBackticks(text, startIndex, tickCount) {
+  		const ticks = "`".repeat(tickCount)
+  		const index = text.indexOf(ticks, startIndex)
+  		return index
+  	}
+
+  	function parseInline(text) {
+  		const tokens = []
+  		let i = 0
+  		while (i < text.length) {
+  			const char = text[i]
+
+  			if (char === "\\") {
+  				if (i + 1 < text.length) {
+  					tokens.push({type: "text", value: text[i + 1]})
+  					i += 2
+  					continue
+  				}
+  				tokens.push({type: "text", value: char})
+  				i++
+  				continue
+  			}
+
+  			if (char === "`") {
+  				let count = 1
+  				while (i + count < text.length && text[i + count] === "`") {
+  					count++
+  				}
+  				const end = findMatchingBackticks(text, i + count, count)
+  				if (end !== -1) {
+  					tokens.push({type: "code", value: text.slice(i + count, end)})
+  					i = end + count
+  					continue
+  				}
+  			}
+
+  			if (text.startsWith("![[", i)) {
+  				const end = text.indexOf("]]", i + 3)
+  				if (end !== -1) {
+  					const filename = text.slice(i + 3, end)
+  					tokens.push({type: "wikilink", value: filename})
+  					i = end + 2
+  					continue
+  				}
+  			}
+
+  			if (text.startsWith("[[", i)) {
+  				const end = text.indexOf("]]", i + 2)
+  				if (end !== -1) {
+  					const filename = text.slice(i + 2, end)
+  					tokens.push({type: "wikilink", value: filename})
+  					i = end + 2
+  					continue
+  				}
+  			}
+
+  			if (text.startsWith("![", i)) {
+  				const close = findMatchingBracket(text, i + 2)
+  				if (close !== -1 && text[close + 1] === "(") {
+  					const dest = parseLinkDestination(text, close + 2)
+  					if (dest) {
+  						const alt = text.slice(i + 2, close)
+  						tokens.push({type: "image", alt, url: dest.url, title: dest.title})
+  						i = dest.end
+  						continue
+  					}
+  				}
+  			}
+
+  			if (char === "[") {
+  				const close = findMatchingBracket(text, i + 1)
+  				if (close !== -1 && text[close + 1] === "(") {
+  					const dest = parseLinkDestination(text, close + 2)
+  					if (dest) {
+  						const label = text.slice(i + 1, close)
+  						tokens.push({type: "link", labelTokens: parseInline(label), url: dest.url, title: dest.title})
+  						i = dest.end
+  						continue
+  					}
+  				}
+  			}
+
+  			if (char === "*" || char === "_") {
+  				const delimiter = char
+  				let count = 1
+  				while (i + count < text.length && text[i + count] === delimiter) {
+  					count++
+  				}
+  				const len = count >= 3 ? 3 : count
+  				const prev = i > 0 ? text[i - 1] : ""
+  				const next = i + len < text.length ? text[i + len] : ""
+  				const prevIsWhitespace = prev === "" || isWhitespace(prev)
+  				const nextIsWhitespace = next === "" || isWhitespace(next)
+  				const prevIsPunct = prev !== "" && isPunctuation(prev)
+  				const nextIsPunct = next !== "" && isPunctuation(next)
+
+  				const leftFlanking =
+  					!nextIsWhitespace &&
+  					(!nextIsPunct || prevIsWhitespace || prevIsPunct)
+  				const rightFlanking =
+  					!prevIsWhitespace &&
+  					(!prevIsPunct || nextIsWhitespace || nextIsPunct)
+
+  				let canOpen = leftFlanking
+  				let canClose = rightFlanking
+  				if (delimiter === "_") {
+  					canOpen = leftFlanking && (!rightFlanking || prevIsPunct)
+  					canClose = rightFlanking && (!leftFlanking || nextIsPunct)
+  				}
+  				if (canOpen || canClose) {
+  					tokens.push({type: "delimiter", len, char: delimiter, canOpen, canClose})
+  				} else {
+  					tokens.push({type: "text", value: text.slice(i, i + len)})
+  				}
+  				i += len
+  				continue
+  			}
+
+  			let start = i
+  			while (i < text.length && !"\\`[*!_".includes(text[i])) {
+  				i++
+  			}
+  			if (start === i) {
+  				tokens.push({type: "text", value: text[i]})
+  				i++
+  			} else {
+  				tokens.push({type: "text", value: text.slice(start, i)})
+  			}
+  		}
+  		return tokens
+  	}
+
+  	function resolveDelimiters(tokens) {
+  		const stack = []
+  		let i = 0
+  		while (i < tokens.length) {
+  			const token = tokens[i]
+  			if (token.type === "delimiter") {
+  				let openerIndex = -1
+  				for (let j = stack.length - 1; j >= 0; j--) {
+  					const index = stack[j]
+  					if (
+  						tokens[index] &&
+  						tokens[index].type === "delimiter" &&
+  						tokens[index].len === token.len &&
+  						tokens[index].char === token.char &&
+  						tokens[index].canOpen &&
+  						token.canClose
+  					) {
+  						openerIndex = index
+  						stack.length = j
+  						break
+  					}
+  				}
+  				if (openerIndex !== -1) {
+  					const inner = tokens.slice(openerIndex + 1, i)
+  					let wrapType = "em"
+  					if (token.len === 2) {
+  						wrapType = "strong"
+  					} else if (token.len === 3) {
+  						wrapType = "strong_em"
+  					}
+  					const wrapped = {type: wrapType, children: inner}
+  					tokens.splice(openerIndex, i - openerIndex + 1, wrapped)
+  					i = openerIndex
+  					continue
+  				}
+  				if (token.canOpen) {
+  					stack.push(i)
+  				}
+  			}
+  			i++
+  		}
+  		return tokens
+  	}
+
+  	function renderInlineTokens(tokens) {
+  		let out = ""
+  		for (const token of tokens) {
+  			if (token.type === "text") {
+  				out += token.value
+  			} else if (token.type === "code") {
+  				out += `<code>${token.value}</code>`
+  			} else if (token.type === "em") {
+  				out += `<em>${renderInlineTokens(token.children)}</em>`
+  			} else if (token.type === "strong") {
+  				out += `<strong>${renderInlineTokens(token.children)}</strong>`
+  			} else if (token.type === "strong_em") {
+  				out += `<strong><em>${renderInlineTokens(token.children)}</em></strong>`
+  			} else if (token.type === "image") {
+  				if (token.title) {
+  					out += `<img src="${token.url}" alt="${token.alt}" title="${token.title}">`
+  				} else {
+  					out += `<img src="${token.url}" alt="${token.alt}">`
+  				}
+  			} else if (token.type === "link") {
+  				if (token.title) {
+  					out += `<a href="${token.url}" title="${token.title}">${renderInlineTokens(token.labelTokens)}</a>`
+  				} else {
+  					out += `<a href="${token.url}">${renderInlineTokens(token.labelTokens)}</a>`
+  				}
+  			} else if (token.type === "wikilink") {
+  				const url = new URL(window.location)
+  				const params = new URLSearchParams(url.search)
+  				params.set("file", token.value)
+  				url.search = params.toString()
+  				const newUrl = url.toString()
+  				out += `<a href="${newUrl}">${token.value}</a>`
+  			}
+  		}
+  		return out
+  	}
+
   	function renderInLine(text) {
-	    const strongEmphasisRegex = /\*\*\*(\S[^*]*?\S)\*\*\*/g
-	    const strongRegex = /\*\*(\S[^*]*?\S)\*\*/g
-	    const emphasisRegex = /\*(\S[^*]*?\S)\*/g
-	    text = text.replace(strongEmphasisRegex, '<strong><em>$1</em></strong>')
-	    text = text.replace(strongRegex, '<strong>$1</strong>')
-	    text = text.replace(emphasisRegex, '<em>$1</em>')
-
-	    const codeSpanRegex = /`([^`]+)`/g
-	    text = text.replace(codeSpanRegex, '<code>$1</code>')
-
-	    const imageRegex = /!\[([^\]]*)\]\(([^) "]+)(?:\s+"([^")]+)")?\)/g
-	    text = text.replace(imageRegex, (match, alt, url, title) => {
-	      if (title) {
-	      	return `<img src="${url}" alt="${alt}" title="${title}">`
-	      } else {
-	      	return `<img src="${url}" alt="${alt}">`
-	      }
-	    })
-
-	    const wikilinkRegex = /\[\[([^\]]+)\]\]/g
-	    text = text.replace(wikilinkRegex, (match, filename) => {
-    		const url = new URL(window.location)
-    		const params = new URLSearchParams(url.search)
-		    params.set('file', filename)
-		    url.search = params.toString()
-    		const newUrl = url.toString()
-	    	return `<a href="${newUrl}">${filename}</a>`
-	    })
-
-			const linkRegex = /\[([^\]]+)\]\(([^) "]+)(?:\s+"([^")]+)")?\)/g
-			text = text.replace(linkRegex, (match, text, url, title) => {
-				if (title) {
-					return `<a href="${url}" title="${title}">${text}</a>`
-				} else {
-					return `<a href="${url}">${text}</a>`
-				}
-
-			})
-
-  		return text
+  		const tokens = parseInline(text)
+  		const resolved = resolveDelimiters(tokens)
+  		return renderInlineTokens(resolved)
   	}
 
   	class BlockStack {
