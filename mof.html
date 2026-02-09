@@ -834,7 +834,7 @@
 			return null
 		}
 
-		function openBlockForMarker(marker, token, stack, html) {
+		function openBlockForMarker(marker, token, stack, html, parserState) {
 			if (marker === markers.blank) {
 				const deepest = stack.deepest()
 				if (deepest && (deepest.type.name === "liu" || deepest.type.name === "lio")) {
@@ -853,7 +853,7 @@
 					stack.open(new Block(listType, token, {requiresTab: true}), html)
 					return token.removeFirstMarker()
 				}
-				if (!hasListItemMarker(token)) {
+				if (!hasListItemMarker(token) && parserState.previousLineWasBlank) {
 					const block = new Block(blockTypes.indented_codeblock, token)
 					stack.open(block, html)
 					stack.addText(token, html)
@@ -1034,18 +1034,21 @@
 			return token
 		}
 
-		function parseLine(line, stack, html) {
+		function parseLine(line, stack, html, parserState) {
 			let token = tokenizer(line)
+			const currentLineIsBlank = token.markers[0] === markers.blank
 
 			token = continueOpenBlocks(token, stack, html)
 			if (token === null) {
+				parserState.previousLineWasBlank = currentLineIsBlank
 				return
 			}
 
 			while (token && token.markers.length > 0) {
 				const marker = token.markers[0]
-				token = openBlockForMarker(marker, token, stack, html)
+				token = openBlockForMarker(marker, token, stack, html, parserState)
 				if (token === null) {
+					parserState.previousLineWasBlank = currentLineIsBlank
 					return
 				}
 			}
@@ -1053,13 +1056,15 @@
 			if (token && token.contents !== "") {
 				stack.addText(token, html)
 			}
+			parserState.previousLineWasBlank = currentLineIsBlank
 		}
 
 		function parseMarkdown(markdown) {
 			const html = new HtmlBuilder()
 			const stack = new BlockStack()
+			const parserState = {previousLineWasBlank: true}
 			const lines = markdown.split("\n")
-			lines.forEach((line) => parseLine(line, stack, html))
+			lines.forEach((line) => parseLine(line, stack, html, parserState))
 			if (stack.depth() > 0) {
 				stack.close(0, html)
 			}
