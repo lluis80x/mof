@@ -140,6 +140,26 @@ Some text
 code
 ~~~~
 
+******
 
+## HTML Blocks
 
+Paragraph before HTML block.
+
+<div class="box">
+Raw html text line.<br>
+<em>Raw html text with emphasis.</em>
+</div>
+
+Paragraph after HTML block.
+
+<!-- comment block line 1
+comment block line 2 -->
+
+<script>
+	// Note: the script should not executed by default
+	console.log("SCRIPT WAS EXECUTED")
+</script>
+
+Inline control: this is <em>inline html</em> in paragraph text.
 

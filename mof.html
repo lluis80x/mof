@@ -500,14 +500,46 @@
   		return renderInlineTokens(resolved)
   	}
 
-	function stripOneIndent(rawLine) {
-		if (rawLine.startsWith("\t")) {
-			return rawLine.slice(1)
+  	function stripOneIndent(rawLine) {
+  		if (rawLine.startsWith("\t")) {
+  			return rawLine.slice(1)
 		}
 		if (rawLine.startsWith("    ")) {
 			return rawLine.slice(4)
 		}
-		return rawLine
+  		return rawLine
+  	}
+
+	function detectHtmlBlockStart(line, previousLineWasBlank) {
+		const blockTagPattern = /^(address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h1|h2|h3|h4|h5|h6|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)$/i
+		const trimmed = line.trim()
+
+		if (/^<(script|pre|style|textarea)(\s|>|$)/i.test(trimmed)) {
+			return {
+				type: "html_scriptlike",
+				closeRegex: /<\/(script|pre|style|textarea)>/i,
+				endOnBlank: false,
+			}
+		}
+		if (/^<!--/.test(trimmed)) {
+			return {type: "html_comment", closeRegex: /-->/, endOnBlank: false}
+		}
+		if (/^<\?/.test(trimmed)) {
+			return {type: "html_pi", closeRegex: /\?>/, endOnBlank: false}
+		}
+		if (/^<![A-Z]/.test(trimmed)) {
+			return {type: "html_decl", closeRegex: />/, endOnBlank: false}
+		}
+		if (/^<!\[CDATA\[/.test(trimmed)) {
+			return {type: "html_cdata", closeRegex: /\]\]>/, endOnBlank: false}
+		}
+		if (previousLineWasBlank) {
+			const openTagMatch = trimmed.match(/^<\/?([A-Za-z][A-Za-z0-9-]*)(\s|>|\/>)/)
+			if (openTagMatch && blockTagPattern.test(openTagMatch[1])) {
+				return {type: "html_blocktag", closeRegex: null, endOnBlank: true}
+			}
+		}
+		return null
 	}
 
   	class BlockStack {
@@ -552,6 +584,10 @@
   		addText(token, html) {
   			const deepestBlock = this.deepest()
   			// TODO: the following should be handled by a block or blocktype method
+  			if (deepestBlock && deepestBlock.type.name === "htmlblock") {
+  				html.add(token.raw + "\n")
+  				return html
+  			}
   			if (deepestBlock && deepestBlock.type.name === "indented_codeblock") {
   				html.add(stripOneIndent(token.raw) + "\n")
   				return html
@@ -592,6 +628,8 @@
   			this.setextLevel = null
   			this.pendingParagraphBreak = false
   			this.listBreakPending = false
+  			this.htmlCloseRegex = options.htmlCloseRegex || null
+  			this.htmlEndOnBlank = !!options.htmlEndOnBlank
   		}
   		openHtml() {
   			return this.type.openingTag(this.token, this)
@@ -674,12 +712,25 @@
   			displayRaw: true,
   		}),
 
-		indented_codeblock: new BlockType({
+  		indented_codeblock: new BlockType({
 			name: "indented_codeblock",
 			openingTag: () => "<pre><code>",
 			closingTag: () => "</code></pre>",
 			keepOpen: (token) => {
 				return token.markers[0] === markers.tab || token.markers[0] === markers.blank
+			},
+  			processToken: (token) => token,
+  		}),
+
+		htmlblock: new BlockType({
+			name: "htmlblock",
+			openingTag: () => "",
+			closingTag: () => "",
+			keepOpen: (token, block) => {
+				if (block.htmlEndOnBlank) {
+					return token.markers[0] !== markers.blank
+				}
+				return true
 			},
 			processToken: (token) => token,
 		}),
@@ -900,6 +951,19 @@
 				return li.processToken(token)
 			}
 			if (marker === markers.text) {
+				const htmlBlockSpec = detectHtmlBlockStart(token.raw, parserState.previousLineWasBlank)
+				if (htmlBlockSpec) {
+					const htmlBlock = new Block(blockTypes.htmlblock, token, {
+						htmlCloseRegex: htmlBlockSpec.closeRegex,
+						htmlEndOnBlank: htmlBlockSpec.endOnBlank,
+					})
+					stack.open(htmlBlock, html)
+					stack.addText(token, html)
+					if (htmlBlock.htmlCloseRegex && htmlBlock.htmlCloseRegex.test(token.raw)) {
+						stack.close(stack.depth() - 1, html)
+					}
+					return null
+				}
 				const deepest = stack.deepest()
 				if (deepest && (deepest.type.name === "liu" || deepest.type.name === "lio")) {
 					if (deepest.pendingParagraphBreak) {
@@ -954,6 +1018,18 @@
 					}
 					stack.close(i, html)
 					return token
+				}
+
+				if (block.type.name === "htmlblock") {
+					if (block.htmlEndOnBlank && token.markers[0] === markers.blank) {
+						stack.close(i, html)
+						return token
+					}
+					stack.addText(token, html)
+					if (block.htmlCloseRegex && block.htmlCloseRegex.test(token.raw)) {
+						stack.close(i, html)
+					}
+					return null
 				}
 
 				if (block.type.name === "paragraph") {
