@@ -494,11 +494,21 @@
   		return out
   	}
 
-  	function renderInLine(text) {
+ 	function renderInLine(text) {
   		const tokens = parseInline(text)
   		const resolved = resolveDelimiters(tokens)
   		return renderInlineTokens(resolved)
   	}
+
+	function stripOneIndent(rawLine) {
+		if (rawLine.startsWith("\t")) {
+			return rawLine.slice(1)
+		}
+		if (rawLine.startsWith("    ")) {
+			return rawLine.slice(4)
+		}
+		return rawLine
+	}
 
   	class BlockStack {
   		constructor() {
@@ -542,6 +552,10 @@
   		addText(token, html) {
   			const deepestBlock = this.deepest()
   			// TODO: the following should be handled by a block or blocktype method
+  			if (deepestBlock && deepestBlock.type.name === "indented_codeblock") {
+  				html.add(stripOneIndent(token.raw) + "\n")
+  				return html
+  			}
   			if (deepestBlock && deepestBlock.displayRaw === true) {
   				html.add(token.raw + "\n")
   				return html
@@ -659,6 +673,16 @@
   			},
   			displayRaw: true,
   		}),
+
+		indented_codeblock: new BlockType({
+			name: "indented_codeblock",
+			openingTag: () => "<pre><code>",
+			closingTag: () => "</code></pre>",
+			keepOpen: (token) => {
+				return token.markers[0] === markers.tab || token.markers[0] === markers.blank
+			},
+			processToken: (token) => token,
+		}),
 
   		header: new BlockType({
   			name: "header",
@@ -827,6 +851,13 @@
 				const listType = deepestListType(stack)
 				if (listType && hasListItemMarker(token)) {
 					stack.open(new Block(listType, token, {requiresTab: true}), html)
+					return token.removeFirstMarker()
+				}
+				if (!hasListItemMarker(token)) {
+					const block = new Block(blockTypes.indented_codeblock, token)
+					stack.open(block, html)
+					stack.addText(token, html)
+					return null
 				}
 				return token.removeFirstMarker()
 			}
@@ -910,6 +941,19 @@
 					}
 					stack.addText(token, html)
 					return null
+				}
+
+				if (block.type.name === "indented_codeblock") {
+					if (token.markers[0] === markers.blank) {
+						html.add("\n")
+						return null
+					}
+					if (token.markers[0] === markers.tab) {
+						stack.addText(token, html)
+						return null
+					}
+					stack.close(i, html)
+					return token
 				}
 
 				if (block.type.name === "paragraph") {
