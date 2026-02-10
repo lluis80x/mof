@@ -1019,7 +1019,7 @@
 		}
 
 		async function fetchFile(file) {
-			const filename = `${file}.md`
+			const filename = resolveFilepath(file)
 			try {
 				const response = await fetch(filename)
 				if (!response.ok) {
@@ -1030,6 +1030,15 @@
 			} catch (error) {
 				console.error('Error fetching file, operation failed:', error)
 			}
+		}
+
+		function resolveFilepath(file) {
+			const trimmed = (file || "").trim()
+			const noExt = trimmed.endsWith(".md") ? trimmed.slice(0, -3) : trimmed
+			const relativeToMof = noExt.startsWith("/") ? noExt.slice(1) : noExt
+			const base = new URL(".", window.location.href)
+			const resolved = new URL(`${relativeToMof}.md`, base)
+			return resolved.toString()
 		}
 
 		async function loadMarkdown(file) {
