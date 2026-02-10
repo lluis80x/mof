@@ -86,13 +86,13 @@
 			terminal: false,
 			consumeStart: 3,
 			consumeEnd: 3,
-			matchStart: (text) => /^\*\*\*\S/.test(text),
+			matchStart: (text) => /^\*\*\*(?!\*)\S/.test(text),
 			matchEnd: (text) => {
-				const match = text.match(/[^\s]\*\*\*/)
+				const match = text.match(/(?<=\S)(?<!\*)\*\*\*(?!\*)(?=\s|$|[!-/:-@[-`{-~])/)
 				if (!match) {
 					return -1
 				}
-				return match.index + 1
+				return match.index
 			},
 			output: (text) => {
 				const innerText = text.slice(3, text.length - 3)
@@ -106,13 +106,13 @@
 			terminal: false,
 			consumeStart: 2,
 			consumeEnd: 2,
-			matchStart: (text) => /^\*\*\S/.test(text),
+			matchStart: (text) => /^\*\*(?!\*)\S/.test(text),
 			matchEnd: (text) => {
-				const match = text.match(/[^\s]\*\*/)
+				const match = text.match(/(?<=\S)(?<!\*)\*\*(?!\*)(?=\s|$|[!-/:-@[-`{-~])/)
 				if (!match) {
 					return -1
 				}
-				return match.index + 1
+				return match.index
 			},
 			output: (text) => {
 				const innerText = text.slice(2, text.length - 2)
@@ -126,13 +126,13 @@
 			terminal: false,
 			consumeStart: 1,
 			consumeEnd: 1,
-			matchStart: (text) => /^\*\S/.test(text),
+			matchStart: (text) => /^\*(?!\*)\S/.test(text),
 			matchEnd: (text) => {
-				const match = text.match(/[^\s]\*/)
+				const match = text.match(/(?<=\S)(?<!\*)\*(?!\*)(?=\s|$|[!-/:-@[-`{-~])/)
 				if (!match) {
 					return -1
 				}
-				return match.index + 1
+				return match.index
 			},
 			output: (text) => {
 				const innerText = text.slice(1, text.length - 1)
