@@ -21,6 +21,8 @@ new paragraph
 
 Link to [[README]] file.
 
+Link to [[subfolder/example2]]
+
 > quote block starts here
 > continuation of quote block
 > ### quote subtitle

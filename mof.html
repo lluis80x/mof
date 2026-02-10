@@ -170,7 +170,7 @@
 				const filename = text.slice(2, -2).trim()
 				const url = new URL(window.location)
 				const params = new URLSearchParams(url.search)
-				params.set("file", filename)
+				params.set("file", resolveRelativePath(filename))
 				url.search = params.toString()
 				return `<a href="${url.toString()}">${filename}</a>`
 			},
@@ -1039,6 +1039,40 @@
 			const base = new URL(".", window.location.href)
 			const resolved = new URL(`${relativeToMof}.md`, base)
 			return resolved.toString()
+		}
+
+		function resolveRelativePath(targetPath) {
+			const target = (targetPath || "").trim()
+			if (!target) {
+				return ""
+			}
+			const targetNoExt = target.endsWith(".md") ? target.slice(0, -3) : target
+			if (targetNoExt.startsWith("/")) {
+				return targetNoExt
+			}
+
+			const currentFile = (file || "").trim()
+			const currentNoExt = currentFile.endsWith(".md") ? currentFile.slice(0, -3) : currentFile
+			const currentParts = currentNoExt.split("/").filter(Boolean)
+			if (currentParts.length > 0) {
+				currentParts.pop()
+			}
+
+			const targetParts = targetNoExt.split("/")
+			const parts = currentParts.slice()
+			for (const part of targetParts) {
+				if (!part || part === ".") {
+					continue
+				}
+				if (part === "..") {
+					if (parts.length > 0) {
+						parts.pop()
+					}
+					continue
+				}
+				parts.push(part)
+			}
+			return "/" + parts.join("/")
 		}
 
 		async function loadMarkdown(file) {
