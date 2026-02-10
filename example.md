@@ -23,6 +23,8 @@ Link to [[README]] file.
 
 Link to [[subfolder/example2]]
 
+Link to [[subfolder/]]
+
 > quote block starts here
 > continuation of quote block
 > ### quote subtitle

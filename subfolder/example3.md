@@ -5,4 +5,10 @@
 
 [[../example]]
 
-[[../folder/example2]]
+[[../subfolder/example2]]
+
+[[../subfolder/]]
+
+[[./]]
+
+[[/]]

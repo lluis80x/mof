@@ -1023,13 +1023,52 @@
 			try {
 				const response = await fetch(filename)
 				if (!response.ok) {
-					throw new Error(`Network error: ${response.statusText}`)
+					return null
 				}
 				const text = await response.text()
-				return text
+				return {text, file}
 			} catch (error) {
 				console.error('Error fetching file, operation failed:', error)
+				return null
 			}
+		}
+
+		function normalizeRequestedPath(path) {
+			const trimmed = (path || "").trim()
+			if (!trimmed) {
+				return ""
+			}
+			const noExt = trimmed.endsWith(".md") ? trimmed.slice(0, -3) : trimmed
+			return noExt.startsWith("/") ? noExt : `/${noExt}`
+		}
+
+		function getCandidateFiles(requestedPath) {
+			const normalized = normalizeRequestedPath(requestedPath)
+			if (!normalized) {
+				return ["/index", "/home"]
+			}
+
+			if (normalized === "/") {
+				return ["/index", "/home"]
+			}
+
+			if (normalized.endsWith("/")) {
+				const folder = normalized.replace(/\/+$/, "")
+				return [`${folder}/index`, `${folder}/home`]
+			}
+
+			return [normalized]
+		}
+
+		async function fetchFirstExistingFile(requestedPath) {
+			const candidates = getCandidateFiles(requestedPath)
+			for (const candidate of candidates) {
+				const result = await fetchFile(candidate)
+				if (result) {
+					return result
+				}
+			}
+			return null
 		}
 
 		function resolveFilepath(file) {
@@ -1050,6 +1089,7 @@
 			if (targetNoExt.startsWith("/")) {
 				return targetNoExt
 			}
+			const hasTrailingSlash = targetNoExt.endsWith("/")
 
 			const currentFile = (file || "").trim()
 			const currentNoExt = currentFile.endsWith(".md") ? currentFile.slice(0, -3) : currentFile
@@ -1072,25 +1112,30 @@
 				}
 				parts.push(part)
 			}
-			return "/" + parts.join("/")
+			let resolved = "/" + parts.join("/")
+			if (hasTrailingSlash && resolved !== "/") {
+				resolved += "/"
+			}
+			return resolved
 		}
 
 		async function loadMarkdown(file) {
       console.log("Loading file: ", file)
       showHtml("Loading...")
-			const markdownText = await fetchFile(file)
+			const result = await fetchFirstExistingFile(file)
+			if (!result) {
+				showHtml("File not found.")
+				return
+			}
+			const markdownText = result.text
+			file = result.file
 			const htmlOutput = parseMarkdown(markdownText)
 			showHtml(htmlOutput)
 		}
 
     var urlParams = new URLSearchParams(window.location.search)
     var file = urlParams.get('file')
-    
-    if (file) {
-      loadMarkdown(file)
-    } else {
-      showHtml("No file requested.")
-    }
+    loadMarkdown(file)
 
 	</script>
 
