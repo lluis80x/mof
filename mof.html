@@ -1106,6 +1106,47 @@
 			}
 		}
 
+		function createIndex(html) {
+			const parser = new DOMParser()
+			const doc = parser.parseFromString(html, "text/html")
+			const files = []
+			const folders = []
+
+			const nodes = doc.querySelectorAll("li")
+			nodes.forEach((node) => {
+				const text = (node.textContent || "").trim()
+				if (!text) {
+					return
+				}
+				if (text.startsWith(".")) {
+					return
+				}
+				if (text.endsWith(".md")) {
+					files.push(text.slice(0, -3))
+					return
+				}
+				if (text.endsWith("/")) {
+					folders.push(text)
+				}
+			})
+
+			const folderLines = folders.map((folder) => `* [[${folder}]]`).join("\n")
+			const fileLines = files.map((file) => `* [[${file}]]`).join("\n")
+
+			if (folderLines.length === 0 && fileLines.length === 0) {
+				return "# Index\n\n*Folder is empty*"
+			}
+
+			let indexPage = "# Index\n\n"
+			if (folderLines.length > 0) {
+				indexPage += `## Folders\n\n${folderLines}\n\n`
+			}
+			if (fileLines.length > 0) {
+				indexPage += `## Files\n\n${fileLines}`
+			}
+			return indexPage
+		}
+
 		function resolveFilepath(file) {
 			const trimmed = (file || "").trim()
 			const noExt = trimmed.endsWith(".md") ? trimmed.slice(0, -3) : trimmed
@@ -1174,7 +1215,9 @@
 				if (isFolderRequest(file)) {
 					const folderHtml = await fetchFolderListing(file)
 					if (folderHtml) {
-						showHtml(folderHtml)
+						const indexMarkdown = createIndex(folderHtml)
+						const htmlOutput = parseMarkdown(indexMarkdown)
+						showHtml(htmlOutput)
 						return
 					}
 				}
