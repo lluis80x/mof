@@ -98,11 +98,15 @@ This paragraph breaks the list.
 
   ------------
 
-## Image
+## Links and Images
 
 Go to google: [google](https://google.com)
 
 Nasa logo: ![alt text](https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/NASA_logo.svg/290px-NASA_logo.svg.png "Test image, Nasa logo")
+
+Local image:
+
+![[bluemarble.jpg]]
 
 ******
 

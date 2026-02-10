@@ -129,6 +129,27 @@
 			},
 		}),
 		new InlineBlockType({
+			name: "localImage",
+			terminal: true,
+			consumeStart: 0,
+			consumeEnd: 0,
+			matchStart: (text) => /^!\[\[/.test(text),
+			matchEnd: (text) => {
+				const endIndex = text.indexOf("]]", 3)
+				if (endIndex < 0) {
+					return -1
+				}
+				return endIndex + 2
+			},
+			output: (text) => {
+				const filename = text.slice(3, -2).trim()
+				if (!filename) {
+					return text
+				}
+				return `<img src="${filename}" alt="${filename}">`
+			},
+		}),
+		new InlineBlockType({
 			name: "wikilink",
 			terminal: true,
 			consumeStart: 0,
