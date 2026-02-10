@@ -274,7 +274,39 @@
   	}
 
   	function renderInLine(text) {
-  		return text
+  		let output = ""
+  		let index = 0
+  		let leftIndex = 0
+
+  		while (index < text.length) {
+  			const textAtIndex = text.slice(index)
+  			let matched = false
+
+  			for (const inlineBlockType of inlineBlockTypes) {
+  				if (!inlineBlockType.matchStart(textAtIndex)) {
+  					continue
+  				}
+
+  				const endIndex = inlineBlockType.matchEnd(textAtIndex)
+  				if (endIndex < 0) {
+  					continue
+  				}
+
+  				console.log("Inline parser matched:", inlineBlockType.name, index)
+  				output += text.slice(leftIndex, index)
+  				index = index + endIndex + inlineBlockType.consumeStart
+  				leftIndex = index
+  				matched = true
+  				break
+  			}
+
+  			if (!matched) {
+  				index++
+  			}
+  		}
+
+  		output += text.slice(leftIndex)
+  		return output
   	}
 
   	class BlockStack {
