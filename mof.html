@@ -36,6 +36,10 @@
  			max-width: 100%;
   		height: auto;
 		}
+		.breadcrumbs {
+			margin-bottom: 12px;
+			font-size: 0.95em;
+		}
   </style>
   
 </head>
@@ -1014,9 +1018,49 @@
 			return html.getOutput()
 		}
 
+		function fileUrl(path) {
+			const url = new URL(window.location)
+			const params = new URLSearchParams(url.search)
+			params.set("file", path)
+			url.search = params.toString()
+			return url.toString()
+		}
+
+		function createBreadcrumbs(path) {
+			const normalized = normalizeRequestedPath(path)
+			const homeLink = `<a href="${fileUrl("/")}">HOME</a>`
+			if (!normalized || normalized === "/") {
+				return `<div class="breadcrumbs">${homeLink} /</div>`
+			}
+
+			const isDirectory = normalized.endsWith("/")
+			const parts = normalized.replace(/^\/|\/$/g, "").split("/").filter(Boolean)
+			const crumbs = [homeLink]
+			const cumulative = []
+
+			for (let i = 0; i < parts.length; i++) {
+				const part = parts[i]
+				cumulative.push(part)
+				const isLast = i === parts.length - 1
+				if (isLast) {
+					crumbs.push(part)
+				} else {
+					const folderPath = `/${cumulative.join("/")}/`
+					crumbs.push(`<a href="${fileUrl(folderPath)}">${part}</a>`)
+				}
+			}
+
+			if (isDirectory && parts.length === 0) {
+				crumbs.push("/")
+			}
+
+			return `<div class="breadcrumbs">${crumbs.join(" / ")}</div>`
+		}
+
 		function showHtml(htmlOutput) {
 	    const content = document.getElementById('content')
-			content.innerHTML = htmlOutput
+			const breadcrumbs = createBreadcrumbs(file)
+			content.innerHTML = `${breadcrumbs}${htmlOutput}`
 		}
 
 		async function fetchFile(file) {
