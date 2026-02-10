@@ -110,7 +110,7 @@ Nasa logo: ![alt text](https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5
 
 Local image:
 
-![[bluemarble.jpg]]
+![[images/bluemarble.jpg]]
 
 ******
 

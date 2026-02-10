@@ -150,7 +150,8 @@
 				if (!filename) {
 					return text
 				}
-				return `<img src="${filename}" alt="${filename}">`
+				const resolvedPath = resolveRelativeAssetPath(filename)
+				return `<img src="${resolvedPath}" alt="${filename}">`
 			},
 		}),
 		new InlineBlockType({
@@ -1080,12 +1081,13 @@
 			return resolved.toString()
 		}
 
-		function resolveRelativePath(targetPath) {
+		function resolveFromCurrentFile(targetPath, options = {}) {
+			const keepExt = !!options.keepExt
 			const target = (targetPath || "").trim()
 			if (!target) {
 				return ""
 			}
-			const targetNoExt = target.endsWith(".md") ? target.slice(0, -3) : target
+			const targetNoExt = keepExt ? target : (target.endsWith(".md") ? target.slice(0, -3) : target)
 			if (targetNoExt.startsWith("/")) {
 				return targetNoExt
 			}
@@ -1117,6 +1119,17 @@
 				resolved += "/"
 			}
 			return resolved
+		}
+
+		function resolveRelativePath(targetPath) {
+			return resolveFromCurrentFile(targetPath, {keepExt: false})
+		}
+
+		function resolveRelativeAssetPath(targetPath) {
+			const rootPath = resolveFromCurrentFile(targetPath, {keepExt: true})
+			const relativeToMof = rootPath.startsWith("/") ? rootPath.slice(1) : rootPath
+			const base = new URL(".", window.location.href)
+			return new URL(relativeToMof, base).toString()
 		}
 
 		async function loadMarkdown(file) {
