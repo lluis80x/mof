@@ -150,6 +150,75 @@
 				return `<a href="${url.toString()}">${filename}</a>`
 			},
 		}),
+		new InlineBlockType({
+			name: "imageLink",
+			terminal: true,
+			consumeStart: 0,
+			consumeEnd: 0,
+			matchStart: (text) => /^!\[(?!\[)/.test(text),
+			matchEnd: (text) => {
+				const imageRegex = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)$/
+				for (let index = 4; index < text.length; index++) {
+					if (text[index] !== ")") {
+						continue
+					}
+					const candidate = text.slice(0, index + 1)
+					if (imageRegex.test(candidate)) {
+						return index + 1
+					}
+				}
+				return -1
+			},
+			output: (text) => {
+				const imageRegex = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)$/
+				const match = text.match(imageRegex)
+				if (!match) {
+					return text
+				}
+				const alt = match[1]
+				const url = match[2]
+				const title = match[3]
+				if (title) {
+					return `<img src="${url}" alt="${alt}" title="${title}">`
+				}
+				return `<img src="${url}" alt="${alt}">`
+			},
+		}),
+		new InlineBlockType({
+			name: "link",
+			terminal: true,
+			consumeStart: 0,
+			consumeEnd: 0,
+			matchStart: (text) => /^\[(?!\[)/.test(text),
+			matchEnd: (text) => {
+				const linkRegex = /^\[([^\]]+)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)$/
+				for (let index = 3; index < text.length; index++) {
+					if (text[index] !== ")") {
+						continue
+					}
+					const candidate = text.slice(0, index + 1)
+					if (linkRegex.test(candidate)) {
+						return index + 1
+					}
+				}
+				return -1
+			},
+			output: (text) => {
+				const linkRegex = /^\[([^\]]+)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)$/
+				const match = text.match(linkRegex)
+				if (!match) {
+					return text
+				}
+				const label = match[1]
+				const url = match[2]
+				const title = match[3]
+				const innerHtml = renderInLine(label)
+				if (title) {
+					return `<a href="${url}" title="${title}">${innerHtml}</a>`
+				}
+				return `<a href="${url}">${innerHtml}</a>`
+			},
+		}),
 
 		new InlineBlockType({
 			name: "strongEmphasis",
