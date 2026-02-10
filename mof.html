@@ -96,7 +96,8 @@
 			},
 			output: (text) => {
 				const innerText = text.slice(3, text.length - 3)
-				return `<strong><em>${innerText}</em></strong>`
+				const innerHtml = renderInLine(innerText)
+				return `<strong><em>${innerHtml}</em></strong>`
 			},
 		}),
 
@@ -115,7 +116,8 @@
 			},
 			output: (text) => {
 				const innerText = text.slice(2, text.length - 2)
-				return `<strong>${innerText}</strong>`
+				const innerHtml = renderInLine(innerText)
+				return `<strong>${innerHtml}</strong>`
 			},
 		}),
 
@@ -134,7 +136,8 @@
 			},
 			output: (text) => {
 				const innerText = text.slice(1, text.length - 1)
-				return `<em>${innerText}</em>`
+				const innerHtml = renderInLine(innerText)
+				return `<em>${innerHtml}</em>`
 			},
 		}),
 	]
