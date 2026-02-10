@@ -1137,7 +1137,14 @@
       showHtml("Loading...")
 			const result = await fetchFirstExistingFile(file)
 			if (!result) {
-				showHtml("File not found.")
+				const candidates = getCandidateFiles(file)
+				const tried = candidates
+					.map((candidate) => `* \`${candidate}.md\``)
+					.join("\n")
+				const requested = file ? `\`${file}\`` : "`(empty)`"
+				const fileNotFound = `# Error 404\n\n## File not found.\n\nRequested route: ${requested}\n\nTried:\n${tried}\n\nReturn home: [[/]]`
+				const htmlOutput = parseMarkdown(fileNotFound)
+				showHtml(htmlOutput)
 				return
 			}
 			const markdownText = result.text
