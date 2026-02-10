@@ -11,6 +11,8 @@ This should be a paragraph.
 
 This paragraph *has **strong** within emphasis*, and `a code span`.
 
+Another ```code span, `we` can use ``backticks`` within it```
+
 Break lines
 without starting
 new paragraph
