@@ -259,11 +259,11 @@
 			}
 		}),
 
-	  codefence: new Marker ({
-	  	name: "code_fence",
-			matcher: /^(```|~~~)(.*)$/,
-			setContents: line => "",
-		}),
+  	  codefence: new Marker ({
+  	  	name: "code_fence",
+			matcher: /^(?:`{3,}[ \t]*[^`]*|~{3,}[ \t]*.*)$/,
+  			setContents: line => "",
+  		}),
 
 	  text: new Marker ({
 	  	name: "text",
