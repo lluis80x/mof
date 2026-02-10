@@ -78,6 +78,54 @@
 		}
 	}
 
+	const inlineBlockTypes = [
+
+		new InlineBlockType({
+			name: "strongEmphasis",
+			terminal: false,
+			consumeStart: 3,
+			matchStart: (text) => /^\*\*\*\S/.test(text),
+			matchEnd: (text) => {
+				const match = text.match(/[^\s]\*\*\*/)
+				if (!match) {
+					return -1
+				}
+				return match.index + 1
+			},
+			output: (text) => `<strong><em>${text}</em></strong>`,
+		}),
+
+		new InlineBlockType({
+			name: "strong",
+			terminal: false,
+			consumeStart: 2,
+			matchStart: (text) => /^\*\*\S/.test(text),
+			matchEnd: (text) => {
+				const match = text.match(/[^\s]\*\*/)
+				if (!match) {
+					return -1
+				}
+				return match.index + 1
+			},
+			output: (text) => `<strong>${text}</strong>`,
+		}),
+
+		new InlineBlockType({
+			name: "emphasis",
+			terminal: false,
+			consumeStart: 1,
+			matchStart: (text) => /^\*\S/.test(text),
+			matchEnd: (text) => {
+				const match = text.match(/[^\s]\*/)
+				if (!match) {
+					return -1
+				}
+				return match.index + 1
+			},
+			output: (text) => `<em>${text}</em>`,
+		}),
+	]
+
 	const markers = {
 	  blank: new Marker ({
 	  	name: "blank_line",
