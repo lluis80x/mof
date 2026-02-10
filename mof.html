@@ -94,7 +94,10 @@
 				}
 				return match.index + 1
 			},
-			output: (text) => `<strong><em>${text}</em></strong>`,
+			output: (text) => {
+				const innerText = text.slice(3, text.length - 3)
+				return `<strong><em>${innerText}</em></strong>`
+			},
 		}),
 
 		new InlineBlockType({
@@ -110,7 +113,10 @@
 				}
 				return match.index + 1
 			},
-			output: (text) => `<strong>${text}</strong>`,
+			output: (text) => {
+				const innerText = text.slice(2, text.length - 2)
+				return `<strong>${innerText}</strong>`
+			},
 		}),
 
 		new InlineBlockType({
@@ -126,7 +132,10 @@
 				}
 				return match.index + 1
 			},
-			output: (text) => `<em>${text}</em>`,
+			output: (text) => {
+				const innerText = text.slice(1, text.length - 1)
+				return `<em>${innerText}</em>`
+			},
 		}),
 	]
 
