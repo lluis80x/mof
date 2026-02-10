@@ -67,100 +67,111 @@
   		}
   	}
 
-  	const markers = {
-  	  blank: new Marker ({
-  	  	name: "blank_line",
-  			matcher: /^[\t ]*$/,
-  			setContents: line => "",
-  		}),
+	class InlineBlockType {
+		constructor({name, terminal = true, consumeStart = 0, matchStart, matchEnd, output}) {
+			this.name = name
+			this.terminal = terminal
+			this.consumeStart = consumeStart
+			this.matchStart = matchStart || (() => false)
+			this.matchEnd = matchEnd || (() => -1)
+			this.output = output || ((text) => text)
+		}
+	}
 
-  	  tab: new Marker ({
-  	  	name: "tab",
-  			matcher: /^(?:\t| {4})(.*)$/,
-  			terminal: false,
-  			setContents(line) {
-  				const new_line = line.match(this.matcher)[1]
-  				return new_line
-  			}
-  		}),
+	const markers = {
+	  blank: new Marker ({
+	  	name: "blank_line",
+			matcher: /^[\t ]*$/,
+			setContents: line => "",
+		}),
 
-  	  quote: new Marker ({
-  	  	name: ">",
-  			matcher: /^\s{0,3}>\ ?(.*)$/,
-  			terminal: false,
-  			setContents(line) {
-  				const new_line = line.match(this.matcher)[1]
-  				return new_line
-  			}
-  		}),
+	  tab: new Marker ({
+	  	name: "tab",
+			matcher: /^(?:\t| {4})(.*)$/,
+			terminal: false,
+			setContents(line) {
+				const new_line = line.match(this.matcher)[1]
+				return new_line
+			}
+		}),
 
-  	  header: new Marker ({
-  	  	name: "header",
-  			matcher: /^\s*(#{1,6})\s+(.*?)\s*(#{0,})$/,
-  			match(line) {
-  				return line.trim().match(this.matcher)
-  			},
-  			setContents(line) {
-  				const match = line.trim().match(this.matcher)
-  				const new_line = match[2].trim()
-  				return new_line
-  			},
-  			setOptions(line) {
-  				const match = line.trim().match(this.matcher)
-  				const headerLevel = match[1].length
-  				return {headerLevel}
-  			}
-  		}),
+	  quote: new Marker ({
+	  	name: ">",
+			matcher: /^\s{0,3}>\ ?(.*)$/,
+			terminal: false,
+			setContents(line) {
+				const new_line = line.match(this.matcher)[1]
+				return new_line
+			}
+		}),
 
-  	  break: new Marker ({
-  	  	name: "thematic_break",
-  			matcher: /^\s{0,3}((\*\s*){3,}|(-\s*){3,}|(_\s*){3,})$/,
-  			setContents: line => "",
-  		}),
+	  header: new Marker ({
+	  	name: "header",
+			matcher: /^\s*(#{1,6})\s+(.*?)\s*(#{0,})$/,
+			match(line) {
+				return line.trim().match(this.matcher)
+			},
+			setContents(line) {
+				const match = line.trim().match(this.matcher)
+				const new_line = match[2].trim()
+				return new_line
+			},
+			setOptions(line) {
+				const match = line.trim().match(this.matcher)
+				const headerLevel = match[1].length
+				return {headerLevel}
+			}
+		}),
 
-  	  liu: new Marker ({
-  	  	name: "*",
-  			matcher: /^\s{0,3}\*\s(.+)$/,
-  			setContents(line) {
-  				const new_line = line.match(this.matcher)[1]
-  				return new_line
-  			}
-  		}),
+	  break: new Marker ({
+	  	name: "thematic_break",
+			matcher: /^\s{0,3}((\*\s*){3,}|(-\s*){3,}|(_\s*){3,})$/,
+			setContents: line => "",
+		}),
 
-  	  lio: new Marker ({
-  	  	name: ".",
-  			matcher: /^\s{0,3}(\d+)\.\s(.+)$/,
-  			setContents(line) {
-  				const new_line = line.match(this.matcher)[2]
-  				return new_line
-  			}
-  		}),
+	  liu: new Marker ({
+	  	name: "*",
+			matcher: /^\s{0,3}\*\s(.+)$/,
+			setContents(line) {
+				const new_line = line.match(this.matcher)[1]
+				return new_line
+			}
+		}),
 
-  	  codefence: new Marker ({
-  	  	name: "code_fence",
-  			matcher: /^(```|~~~)(.*)$/,
-  			setContents: line => "",
-  		}),
+	  lio: new Marker ({
+	  	name: ".",
+			matcher: /^\s{0,3}(\d+)\.\s(.+)$/,
+			setContents(line) {
+				const new_line = line.match(this.matcher)[2]
+				return new_line
+			}
+		}),
 
-  	  text: new Marker ({
-  	  	name: "text",
-  			matcher: /.*/,
-  			setContents: line => line.trim(),
-  		}),
-  	}
+	  codefence: new Marker ({
+	  	name: "code_fence",
+			matcher: /^(```|~~~)(.*)$/,
+			setContents: line => "",
+		}),
 
-  	// in order of evaluation:
-  	const markersList = [
-  		markers.blank,
-  		markers.header,
-  		markers.tab,
-  		markers.quote,
-  		markers.break,
-  		markers.liu,
-  		markers.lio,
-  		markers.codefence,
-  		markers.text,
-  	]
+	  text: new Marker ({
+	  	name: "text",
+			matcher: /.*/,
+			setContents: line => line.trim(),
+		}),
+	}
+
+	// in order of evaluation:
+	const markersList = [
+		markers.blank,
+		markers.header,
+		markers.tab,
+		markers.quote,
+		markers.break,
+		markers.liu,
+		markers.lio,
+		markers.codefence,
+		markers.text,
+	]
 
  	class Token {
  		constructor(line) {
