@@ -37,8 +37,18 @@
   		height: auto;
 		}
 		.breadcrumbs {
+			display: flex;
+			justify-content: space-between;
+			align-items: baseline;
+			gap: 12px;
 			margin-bottom: 12px;
 			font-size: 0.95em;
+		}
+		.breadcrumbs-left {
+			min-width: 0;
+		}
+		.breadcrumbs-right {
+			white-space: nowrap;
 		}
   </style>
   
@@ -1030,7 +1040,7 @@
 			const normalized = normalizeRequestedPath(path)
 			const homeLink = `<a href="${fileUrl("/")}">HOME</a>`
 			if (!normalized || normalized === "/") {
-				return `<div class="breadcrumbs">${homeLink} /</div>`
+				return `<div class="breadcrumbs"><span class="breadcrumbs-left">${homeLink} /</span><span class="breadcrumbs-right"></span></div>`
 			}
 
 			const isDirectory = normalized.endsWith("/")
@@ -1054,7 +1064,12 @@
 				crumbs.push("/")
 			}
 
-			return `<div class="breadcrumbs">${crumbs.join(" / ")}</div>`
+			let downloadLink = ""
+			if (!isDirectory) {
+				const downloadUrl = resolveFilepath(normalized)
+				downloadLink = ` <a href="${downloadUrl}">[download]</a>`
+			}
+			return `<div class="breadcrumbs"><span class="breadcrumbs-left">${crumbs.join(" / ")}</span><span class="breadcrumbs-right">${downloadLink}</span></div>`
 		}
 
 		function showHtml(htmlOutput) {

@@ -1,3 +1,3 @@
 
-# Index
+# Manually generated index
 
