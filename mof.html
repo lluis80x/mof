@@ -128,6 +128,28 @@
 				return `<code>${innerText}</code>`
 			},
 		}),
+		new InlineBlockType({
+			name: "wikilink",
+			terminal: true,
+			consumeStart: 0,
+			consumeEnd: 0,
+			matchStart: (text) => /^\[\[/.test(text),
+			matchEnd: (text) => {
+				const endIndex = text.indexOf("]]", 2)
+				if (endIndex < 0) {
+					return -1
+				}
+				return endIndex + 2
+			},
+			output: (text) => {
+				const filename = text.slice(2, -2).trim()
+				const url = new URL(window.location)
+				const params = new URLSearchParams(url.search)
+				params.set("file", filename)
+				url.search = params.toString()
+				return `<a href="${url.toString()}">${filename}</a>`
+			},
+		}),
 
 		new InlineBlockType({
 			name: "strongEmphasis",
