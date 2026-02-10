@@ -305,12 +305,15 @@
   					continue
   				}
 
-				console.log("Inline parser matched:", inlineBlockType.name, index)
-				output += text.slice(leftIndex, index)
-				index = index + endIndex + inlineBlockType.consumeEnd
-				leftIndex = index
-				matched = true
-				break
+  				console.log("Inline parser matched:", inlineBlockType.name, index)
+  				output += text.slice(leftIndex, index)
+				const matchLength = endIndex + inlineBlockType.consumeEnd
+				const matchText = text.slice(index, index + matchLength)
+				output += inlineBlockType.output(matchText)
+				index = index + matchLength
+  				leftIndex = index
+  				matched = true
+  				break
   			}
 
   			if (!matched) {
