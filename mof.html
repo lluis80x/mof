@@ -1270,6 +1270,7 @@
 		async function loadMarkdown(file) {
       console.log("Loading file: ", file)
       showHtml("Loading...")
+			const requestedPath = file
 			const result = await fetchFirstExistingFile(file)
 			if (!result) {
 				if (isFolderRequest(file)) {
@@ -1291,6 +1292,17 @@
 				showHtml(htmlOutput)
 				return
 			}
+
+			if (isFolderRequest(requestedPath)) {
+				const resolvedPath = normalizeRequestedPath(result.file)
+				const requestedNormalized = normalizeRequestedPath(requestedPath)
+				if (resolvedPath && resolvedPath !== requestedNormalized) {
+					const url = new URL(window.location)
+					url.searchParams.set("file", resolvedPath)
+					window.history.pushState({}, "", url.toString())
+				}
+			}
+
 			const markdownText = result.text
 			file = result.file
 			const htmlOutput = parseMarkdown(markdownText)
