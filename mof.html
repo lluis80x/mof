@@ -1230,7 +1230,8 @@
 			const currentFile = (file || "").trim()
 			const currentNoExt = currentFile.endsWith(".md") ? currentFile.slice(0, -3) : currentFile
 			const currentParts = currentNoExt.split("/").filter(Boolean)
-			if (currentParts.length > 0) {
+			const currentIsFolder = currentNoExt.endsWith("/") || currentNoExt === ""
+			if (!currentIsFolder && currentParts.length > 0) {
 				currentParts.pop()
 			}
 
