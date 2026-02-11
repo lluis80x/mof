@@ -1079,6 +1079,10 @@
 				.replaceAll("'", "&#39;")
 		}
 
+		function getFolderFetchErrorHtml() {
+			return "<em>Cannot obtain contents.</em><br><em>Either the requested folder doesn't exist, or the server doesn't allow directory listing/autoindex.</em>"
+		}
+
 		async function renderPageQueries() {
 			const container = document.getElementById("content")
 			if (!container) {
@@ -1093,7 +1097,7 @@
 				}
 				const folderHtml = await fetchFolderListing(queryPath)
 				if (!folderHtml) {
-					node.innerHTML = "<em>Cannot obtain contents.</em><br><em>Either the requested folder doesn't exist, or the server doesn't allow directory listing/autoindex.</em>"
+					node.innerHTML = getFolderFetchErrorHtml()
 					continue
 				}
 				const {files, folders, allFiles} = parseFolderListingEntries(folderHtml)
@@ -1418,6 +1422,8 @@
 						showHtml(htmlOutput)
 						return
 					}
+					showHtml(getFolderFetchErrorHtml(), {showDownload: false})
+					return
 				}
 				const candidates = getCandidateFiles(file)
 				const tried = candidates
