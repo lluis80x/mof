@@ -705,7 +705,19 @@
 			openingTag: () => "<div>",
 			closingTag: () => "</div>",
 			keepOpen: () => false,
-			getContents: (token) => `QUERY: ${token.contents}`,
+			getContents: (token) => {
+				const queryText = token.contents.trim()
+				if (queryText.endsWith(".")) {
+					return `PAGE QUERY: ${queryText}`
+				}
+				if (queryText.endsWith("/")) {
+					return `FOLDER QUERY: ${queryText.slice(0, -1)}`
+				}
+				if (queryText.endsWith("+")) {
+					return `FILE QUERY: ${queryText.slice(0, -1)}`
+				}
+				return `QUERY: ${queryText}`
+			},
 			selfClose: true,
 		}),
 
