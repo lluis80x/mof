@@ -1309,8 +1309,55 @@
 			showHtml(htmlOutput)
 		}
 
-    var urlParams = new URLSearchParams(window.location.search)
-    var file = urlParams.get('file')
+		function getFileFromCurrentUrl() {
+			const params = new URLSearchParams(window.location.search)
+			return params.get("file")
+		}
+
+		function handleInPageNavigation(event) {
+			if (event.defaultPrevented) {
+				return
+			}
+			if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+				return
+			}
+			const link = event.target.closest("a")
+			if (!link) {
+				return
+			}
+			if (link.target && link.target !== "_self") {
+				return
+			}
+
+			const href = link.getAttribute("href")
+			if (!href) {
+				return
+			}
+			const url = new URL(href, window.location.href)
+			if (url.origin !== window.location.origin || url.pathname !== window.location.pathname) {
+				return
+			}
+			const targetFile = url.searchParams.get("file")
+			if (targetFile === null) {
+				return
+			}
+
+			event.preventDefault()
+			if (url.toString() !== window.location.toString()) {
+				window.history.pushState({}, "", url.toString())
+			}
+			file = targetFile
+			loadMarkdown(file)
+		}
+
+		window.addEventListener("popstate", () => {
+			file = getFileFromCurrentUrl()
+			loadMarkdown(file)
+		})
+
+		document.getElementById("content").addEventListener("click", handleInPageNavigation)
+
+    var file = getFileFromCurrentUrl()
     loadMarkdown(file)
 
 	</script>
