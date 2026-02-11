@@ -710,19 +710,19 @@
 				if (queryText.endsWith(".")) {
 					const address = queryText.slice(0, -1)
 					const resolved = resolveRelativePath(address)
-					return `<div data-query-type="page" data-query-path="${resolved}"><em>Loading contents...<em></div>`
+					return `<div data-query-type="page" data-query-path="${resolved}"><em>Loading contents...</em></div>`
 				}
 				if (queryText.endsWith("/")) {
 					const address = queryText.slice(0, -1)
 					const resolved = resolveRelativePath(address)
-					return `<div data-query-type="folder" data-query-path="${resolved}">Loading contents...</div>`
+					return `<div data-query-type="folder" data-query-path="${resolved}"><em>Loading contents...</em></div>`
 				}
 				if (queryText.endsWith("+")) {
 					const address = queryText.slice(0, -1)
 					const resolved = resolveRelativePath(address)
-					return `<div data-query-type="file" data-query-path="${resolved}">Loading contents...</div>`
+					return `<div data-query-type="file" data-query-path="${resolved}"><em>Loading contents...</em></div>`
 				}
-				return `QUERY: ${resolveRelativePath(queryText)}`
+				return `?[[${token.contents}]]`
 			},
 			selfClose: true,
 		}),
@@ -1093,7 +1093,7 @@
 				}
 				const folderHtml = await fetchFolderListing(queryPath)
 				if (!folderHtml) {
-					node.innerHTML = "<em>Cannot obtain contents.</em><br><em>Either the requested folder doesn't exist, or the server doesn't allow autoindexing of files.</em>"
+					node.innerHTML = "<em>Cannot obtain contents.</em><br><em>Either the requested folder doesn't exist, or the server doesn't allow directory listing/autoindex.</em>"
 					continue
 				}
 				const {files, folders, allFiles} = parseFolderListingEntries(folderHtml)
