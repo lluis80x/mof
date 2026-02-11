@@ -396,8 +396,17 @@
   			setContents: line => "",
   		}),
 
-	  text: new Marker ({
-	  	name: "text",
+	  query: new Marker ({
+	  	name: "query",
+			matcher: /^\s{0,3}\?\[\[([^\]]+)\]\]\s*$/,
+			setContents(line) {
+				const new_line = line.match(this.matcher)[1]
+				return new_line
+			}
+		}),
+
+  	  text: new Marker ({
+  	  	name: "text",
 			matcher: /.*/,
 			setContents: line => line.trim(),
 		}),
@@ -413,6 +422,7 @@
 		markers.liu,
 		markers.lio,
 		markers.codefence,
+		markers.query,
 		markers.text,
 	]
 
@@ -690,6 +700,15 @@
   			selfClose: true,
   		}),
 
+		query: new BlockType({
+			name: "query",
+			openingTag: () => "<div>",
+			closingTag: () => "</div>",
+			keepOpen: () => false,
+			getContents: (token) => `QUERY: ${token.contents}`,
+			selfClose: true,
+		}),
+
   		blockquote: new BlockType({
   			name: "blockquote",
   			openingTag: () => "<blockquote>",
@@ -853,6 +872,11 @@
 			}
 			if (marker === markers.break) {
 				const block = new Block(blockTypes.thematic_break, token)
+				stack.open(block, html)
+				return null
+			}
+			if (marker === markers.query) {
+				const block = new Block(blockTypes.query, token)
 				stack.open(block, html)
 				return null
 			}
