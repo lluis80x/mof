@@ -1082,7 +1082,7 @@
 		async function fetchFile(file) {
 			const filename = resolveFilepath(file)
 			try {
-				const response = await fetch(filename)
+				const response = await fetch(filename, {cache: "no-store"})
 				if (!response.ok) {
 					return null
 				}
