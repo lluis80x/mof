@@ -715,7 +715,7 @@
 				if (queryText.endsWith("/")) {
 					const address = queryText.slice(0, -1)
 					const resolved = resolveRelativePath(address)
-					return `FOLDER QUERY: ${resolved}`
+					return `<div data-query-type="folder" data-query-path="${resolved}">FOLDER QUERY: ${resolved}</div>`
 				}
 				if (queryText.endsWith("+")) {
 					const address = queryText.slice(0, -1)
@@ -1084,8 +1084,9 @@
 			if (!container) {
 				return
 			}
-			const queryNodes = container.querySelectorAll("[data-query-type='page'][data-query-path]")
+			const queryNodes = container.querySelectorAll("[data-query-type][data-query-path]")
 			for (const node of queryNodes) {
+				const queryType = (node.getAttribute("data-query-type") || "").trim()
 				const queryPath = (node.getAttribute("data-query-path") || "").trim()
 				if (!queryPath) {
 					continue
@@ -1094,18 +1095,31 @@
 				if (!folderHtml) {
 					continue
 				}
-				const {files} = parseFolderListingEntries(folderHtml)
+				const {files, folders} = parseFolderListingEntries(folderHtml)
 				const normalizedBase = normalizeRequestedPath(queryPath)
 				const baseFolderPath = normalizedBase.endsWith("/") ? normalizedBase : `${normalizedBase}/`
-				const items = files
-					.map((entry) => {
-						const entryNoExt = entry.endsWith(".md") ? entry.slice(0, -3) : entry
-						const resolvedRoute = resolveFromBase(baseFolderPath, entryNoExt, {keepExt: false})
-						const label = entryNoExt.replace(/^\/+/, "")
-						return `<li><a href="${fileUrl(resolvedRoute)}">${escapeHtml(label)}</a></li>`
-					})
-					.join("")
-				node.innerHTML = `<ul>${items}</ul>`
+				if (queryType === "page") {
+					const items = files
+						.map((entry) => {
+							const entryNoExt = entry.endsWith(".md") ? entry.slice(0, -3) : entry
+							const resolvedRoute = resolveFromBase(baseFolderPath, entryNoExt, {keepExt: false})
+							const label = entryNoExt.replace(/^\/+/, "")
+							return `<li><a href="${fileUrl(resolvedRoute)}">${escapeHtml(label)}</a></li>`
+						})
+						.join("")
+					node.innerHTML = `<ul>${items}</ul>`
+					continue
+				}
+				if (queryType === "folder") {
+					const items = folders
+						.map((entry) => {
+							const resolvedRoute = resolveFromBase(baseFolderPath, entry, {keepExt: false})
+							const label = entry.replace(/^\/+/, "")
+							return `<li><a href="${fileUrl(resolvedRoute)}">${escapeHtml(label)}</a></li>`
+						})
+						.join("")
+					node.innerHTML = `<ul>${items}</ul>`
+				}
 			}
 		}
 
