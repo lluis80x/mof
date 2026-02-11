@@ -1268,14 +1268,23 @@
 			return new URL(relativeToMof, base).toString()
 		}
 
+		let loadRequestId = 0
+
 		async function loadMarkdown(file) {
+			const requestId = ++loadRequestId
       console.log("Loading file: ", file)
       showHtml("Loading...")
 			const requestedPath = file
 			const result = await fetchFirstExistingFile(file)
+			if (requestId !== loadRequestId) {
+				return
+			}
 			if (!result) {
 				if (isFolderRequest(file)) {
 					const folderHtml = await fetchFolderListing(file)
+					if (requestId !== loadRequestId) {
+						return
+					}
 					if (folderHtml) {
 						const indexMarkdown = createIndex(folderHtml)
 						const htmlOutput = parseMarkdown(indexMarkdown)
@@ -1307,6 +1316,9 @@
 			const markdownText = result.text
 			file = result.file
 			const htmlOutput = parseMarkdown(markdownText)
+			if (requestId !== loadRequestId) {
+				return
+			}
 			showHtml(htmlOutput)
 		}
 
