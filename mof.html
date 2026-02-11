@@ -720,7 +720,7 @@
 				if (queryText.endsWith("+")) {
 					const address = queryText.slice(0, -1)
 					const resolved = resolveRelativePath(address)
-					return `FILE QUERY: ${resolved}`
+					return `<div data-query-type="file" data-query-path="${resolved}">FILE QUERY: ${resolved}</div>`
 				}
 				return `QUERY: ${resolveRelativePath(queryText)}`
 			},
@@ -1095,7 +1095,7 @@
 				if (!folderHtml) {
 					continue
 				}
-				const {files, folders} = parseFolderListingEntries(folderHtml)
+				const {files, folders, allFiles} = parseFolderListingEntries(folderHtml)
 				const normalizedBase = normalizeRequestedPath(queryPath)
 				const baseFolderPath = normalizedBase.endsWith("/") ? normalizedBase : `${normalizedBase}/`
 				if (queryType === "page") {
@@ -1116,6 +1116,18 @@
 							const resolvedRoute = resolveFromBase(baseFolderPath, entry, {keepExt: false})
 							const label = entry.replace(/^\/+/, "")
 							return `<li><a href="${fileUrl(resolvedRoute)}">${escapeHtml(label)}</a></li>`
+						})
+						.join("")
+					node.innerHTML = `<ul>${items}</ul>`
+					continue
+				}
+				if (queryType === "file") {
+					const items = allFiles
+						.map((entry) => {
+							const fileUrlPath = resolveFromBase(baseFolderPath, entry, {keepExt: true})
+							const href = resolveAssetPath(fileUrlPath)
+							const label = entry.replace(/^\/+/, "")
+							return `<li><a href="${href}">${escapeHtml(label)}</a></li>`
 						})
 						.join("")
 					node.innerHTML = `<ul>${items}</ul>`
@@ -1267,6 +1279,7 @@
 			const doc = parser.parseFromString(html, "text/html")
 			const files = []
 			const folders = []
+			const allFiles = []
 
 			const nodes = doc.querySelectorAll("li")
 			nodes.forEach((node) => {
@@ -1279,13 +1292,16 @@
 				}
 				if (text.endsWith(".md")) {
 					files.push(text.slice(0, -3))
+					allFiles.push(text)
 					return
 				}
 				if (text.endsWith("/")) {
 					folders.push(text)
+					return
 				}
+				allFiles.push(text)
 			})
-			return {files, folders}
+			return {files, folders, allFiles}
 		}
 
 		function createIndex(html) {
@@ -1369,6 +1385,10 @@
 
 		function resolveRelativeAssetPath(targetPath) {
 			const rootPath = resolveFromCurrentFile(targetPath, {keepExt: true})
+			return resolveAssetPath(rootPath)
+		}
+
+		function resolveAssetPath(rootPath) {
 			const relativeToMof = rootPath.startsWith("/") ? rootPath.slice(1) : rootPath
 			const base = new URL(".", window.location.href)
 			return new URL(relativeToMof, base).toString()
