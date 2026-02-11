@@ -1,13 +1,17 @@
 
 # Example 3 in Subfolder
 
+[[example2]]
+
 [[./example2]]
 
 [[../example]]
 
-[[../subfolder/example2]]
+[[error]]
 
-[[../subfolder/]]
+[[../folder/example2]]
+
+[[../folder/]]
 
 [[./]]
 

@@ -1036,7 +1036,7 @@
 			return url.toString()
 		}
 
-		function createBreadcrumbs(path) {
+		function createBreadcrumbs(path, showDownload = true) {
 			const normalized = normalizeRequestedPath(path)
 			const homeLink = `<a href="${fileUrl("/")}">HOME</a>`
 			if (!normalized || normalized === "/") {
@@ -1065,16 +1065,17 @@
 			}
 
 			let downloadLink = ""
-			if (!isDirectory) {
+			if (showDownload && !isDirectory) {
 				const downloadUrl = resolveFilepath(normalized)
 				downloadLink = ` <a href="${downloadUrl}">[download]</a>`
 			}
 			return `<div class="breadcrumbs"><span class="breadcrumbs-left">${crumbs.join(" / ")}</span><span class="breadcrumbs-right">${downloadLink}</span></div>`
 		}
 
-		function showHtml(htmlOutput) {
+		function showHtml(htmlOutput, options = {}) {
+			const showDownload = options.showDownload !== false
 	    const content = document.getElementById('content')
-			const breadcrumbs = createBreadcrumbs(file)
+			const breadcrumbs = createBreadcrumbs(file, showDownload)
 			content.innerHTML = `${breadcrumbs}${htmlOutput}`
 		}
 
@@ -1289,7 +1290,7 @@
 				const requested = file ? `\`${file}\`` : "`(empty)`"
 				const fileNotFound = `# Error 404\n\n## File not found.\n\nRequested route: ${requested}\n\nTried:\n${tried}\n\n******\n\n[Return home](?file=/)\n\n`
 				const htmlOutput = parseMarkdown(fileNotFound)
-				showHtml(htmlOutput)
+				showHtml(htmlOutput, {showDownload: false})
 				return
 			}
 
