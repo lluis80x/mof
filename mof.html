@@ -708,15 +708,21 @@
 			getContents: (token) => {
 				const queryText = token.contents.trim()
 				if (queryText.endsWith(".")) {
-					return `PAGE QUERY: ${queryText}`
+					const address = queryText.slice(0, -1)
+					const resolved = resolveRelativePath(address)
+					return `<div data-query-type="page" data-query-path="${resolved}">PAGE QUERY: ${resolved}</div>`
 				}
 				if (queryText.endsWith("/")) {
-					return `FOLDER QUERY: ${queryText.slice(0, -1)}`
+					const address = queryText.slice(0, -1)
+					const resolved = resolveRelativePath(address)
+					return `FOLDER QUERY: ${resolved}`
 				}
 				if (queryText.endsWith("+")) {
-					return `FILE QUERY: ${queryText.slice(0, -1)}`
+					const address = queryText.slice(0, -1)
+					const resolved = resolveRelativePath(address)
+					return `FILE QUERY: ${resolved}`
 				}
-				return `QUERY: ${queryText}`
+				return `QUERY: ${resolveRelativePath(queryText)}`
 			},
 			selfClose: true,
 		}),
@@ -1064,6 +1070,45 @@
 			return html.getOutput()
 		}
 
+		function escapeHtml(text) {
+			return (text || "")
+				.replaceAll("&", "&amp;")
+				.replaceAll("<", "&lt;")
+				.replaceAll(">", "&gt;")
+				.replaceAll("\"", "&quot;")
+				.replaceAll("'", "&#39;")
+		}
+
+		async function renderPageQueries() {
+			const container = document.getElementById("content")
+			if (!container) {
+				return
+			}
+			const queryNodes = container.querySelectorAll("[data-query-type='page'][data-query-path]")
+			for (const node of queryNodes) {
+				const queryPath = (node.getAttribute("data-query-path") || "").trim()
+				if (!queryPath) {
+					continue
+				}
+				const folderHtml = await fetchFolderListing(queryPath)
+				if (!folderHtml) {
+					continue
+				}
+				const {files} = parseFolderListingEntries(folderHtml)
+				const normalizedBase = normalizeRequestedPath(queryPath)
+				const baseFolderPath = normalizedBase.endsWith("/") ? normalizedBase : `${normalizedBase}/`
+				const items = files
+					.map((entry) => {
+						const entryNoExt = entry.endsWith(".md") ? entry.slice(0, -3) : entry
+						const resolvedRoute = resolveFromBase(baseFolderPath, entryNoExt, {keepExt: false})
+						const label = entryNoExt.replace(/^\/+/, "")
+						return `<li><a href="${fileUrl(resolvedRoute)}">${escapeHtml(label)}</a></li>`
+					})
+					.join("")
+				node.innerHTML = `<ul>${items}</ul>`
+			}
+		}
+
 		function fileUrl(path) {
 			const url = new URL(window.location)
 			const params = new URLSearchParams(url.search)
@@ -1113,6 +1158,7 @@
 	    const content = document.getElementById('content')
 			const breadcrumbs = createBreadcrumbs(file, showDownload)
 			content.innerHTML = `${breadcrumbs}${htmlOutput}`
+			void renderPageQueries()
 		}
 
 		async function fetchFile(file) {
@@ -1202,7 +1248,7 @@
 			}
 		}
 
-		function createIndex(html) {
+		function parseFolderListingEntries(html) {
 			const parser = new DOMParser()
 			const doc = parser.parseFromString(html, "text/html")
 			const files = []
@@ -1225,7 +1271,11 @@
 					folders.push(text)
 				}
 			})
+			return {files, folders}
+		}
 
+		function createIndex(html) {
+			const {files, folders} = parseFolderListingEntries(html)
 			const folderLines = folders.map((folder) => `* [[${folder}]]`).join("\n")
 			const fileLines = files.map((file) => `* [[${file}]]`).join("\n")
 
@@ -1253,10 +1303,14 @@
 		}
 
 		function resolveFromCurrentFile(targetPath, options = {}) {
+			return resolveFromBase(file, targetPath, options)
+		}
+
+		function resolveFromBase(basePath, targetPath, options = {}) {
 			const keepExt = !!options.keepExt
-			const target = (targetPath || "").trim()
+			let target = (targetPath || "").trim()
 			if (!target) {
-				return ""
+				target = "."
 			}
 			const targetNoExt = keepExt ? target : (target.endsWith(".md") ? target.slice(0, -3) : target)
 			if (targetNoExt.startsWith("/")) {
@@ -1264,16 +1318,18 @@
 			}
 			const hasTrailingSlash = targetNoExt.endsWith("/")
 
-			const currentFile = (file || "").trim()
-			const currentNoExt = currentFile.endsWith(".md") ? currentFile.slice(0, -3) : currentFile
-			const currentParts = currentNoExt.split("/").filter(Boolean)
-			const currentIsFolder = currentNoExt.endsWith("/") || currentNoExt === ""
-			if (!currentIsFolder && currentParts.length > 0) {
-				currentParts.pop()
+			const normalizedBase = normalizeRequestedPath(basePath)
+			const baseNoExt = normalizedBase.endsWith(".md")
+				? normalizedBase.slice(0, -3)
+				: normalizedBase
+			const baseParts = baseNoExt.split("/").filter(Boolean)
+			const baseIsFolder = !baseNoExt || baseNoExt === "/" || baseNoExt.endsWith("/")
+			if (!baseIsFolder && baseParts.length > 0) {
+				baseParts.pop()
 			}
 
 			const targetParts = targetNoExt.split("/")
-			const parts = currentParts.slice()
+			const parts = baseParts.slice()
 			for (const part of targetParts) {
 				if (!part || part === ".") {
 					continue
