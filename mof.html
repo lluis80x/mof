@@ -1105,16 +1105,16 @@
 		function getCandidateFiles(requestedPath) {
 			const normalized = normalizeRequestedPath(requestedPath)
 			if (!normalized) {
-				return ["/index", "/home"]
+				return ["/home", "/index"]
 			}
 
 			if (normalized === "/") {
-				return ["/index", "/home"]
+				return ["/home", "/index"]
 			}
 
 			if (normalized.endsWith("/")) {
 				const folder = normalized.replace(/\/+$/, "")
-				return [`${folder}/index`, `${folder}/home`]
+				return [`${folder}/home`, `${folder}/index`]
 			}
 
 			return [normalized]
