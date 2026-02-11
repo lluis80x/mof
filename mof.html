@@ -710,17 +710,17 @@
 				if (queryText.endsWith(".")) {
 					const address = queryText.slice(0, -1)
 					const resolved = resolveRelativePath(address)
-					return `<div data-query-type="page" data-query-path="${resolved}">PAGE QUERY: ${resolved}</div>`
+					return `<div data-query-type="page" data-query-path="${resolved}"><em>Loading contents...<em></div>`
 				}
 				if (queryText.endsWith("/")) {
 					const address = queryText.slice(0, -1)
 					const resolved = resolveRelativePath(address)
-					return `<div data-query-type="folder" data-query-path="${resolved}">FOLDER QUERY: ${resolved}</div>`
+					return `<div data-query-type="folder" data-query-path="${resolved}">Loading contents...</div>`
 				}
 				if (queryText.endsWith("+")) {
 					const address = queryText.slice(0, -1)
 					const resolved = resolveRelativePath(address)
-					return `<div data-query-type="file" data-query-path="${resolved}">FILE QUERY: ${resolved}</div>`
+					return `<div data-query-type="file" data-query-path="${resolved}">Loading contents...</div>`
 				}
 				return `QUERY: ${resolveRelativePath(queryText)}`
 			},
@@ -1107,7 +1107,7 @@
 							return `<li><a href="${fileUrl(resolvedRoute)}">${escapeHtml(label)}</a></li>`
 						})
 						.join("")
-					node.innerHTML = `<ul>${items}</ul>`
+					node.innerHTML = items ? `<ul>${items}</ul>` : `<em>No content found.</em>`
 					continue
 				}
 				if (queryType === "folder") {
@@ -1118,7 +1118,7 @@
 							return `<li><a href="${fileUrl(resolvedRoute)}">${escapeHtml(label)}</a></li>`
 						})
 						.join("")
-					node.innerHTML = `<ul>${items}</ul>`
+					node.innerHTML = items ? `<ul>${items}</ul>` : `<em>No content found.</em>`
 					continue
 				}
 				if (queryType === "file") {
@@ -1130,7 +1130,7 @@
 							return `<li><a href="${href}">${escapeHtml(label)}</a></li>`
 						})
 						.join("")
-					node.innerHTML = `<ul>${items}</ul>`
+					node.innerHTML = items ? `<ul>${items}</ul>` : `<em>No content found.</em>`
 				}
 			}
 		}
@@ -1399,7 +1399,7 @@
 		async function loadMarkdown(file) {
 			const requestId = ++loadRequestId
       console.log("Loading file: ", file)
-      showHtml("Loading...")
+      showHtml("<em>Loading contents...</em>")
 			const requestedPath = file
 			const result = await fetchFirstExistingFile(file)
 			if (requestId !== loadRequestId) {
