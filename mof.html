@@ -1093,6 +1093,7 @@
 				}
 				const folderHtml = await fetchFolderListing(queryPath)
 				if (!folderHtml) {
+					node.innerHTML = "<em>Cannot obtain contents.</em><br><em>Either the requested folder doesn't exist, or the server doesn't allow autoindexing of files.</em>"
 					continue
 				}
 				const {files, folders, allFiles} = parseFolderListingEntries(folderHtml)
