@@ -17,3 +17,19 @@
 
 ?[[error/.]]
 
+# Subfolder page query
+
+?[[subfolder/.]]
+
+# Parent folder query
+
+?[[../]]
+
+# Images folder file query
+
+?[[../images/+]]
+
+# Home folder query
+
+?[[//]]
+
