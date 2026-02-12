@@ -235,7 +235,7 @@
 			},
 		}),
 		new InlineBlockType({
-			name: "localImage",
+			name: "localMedia",
 			terminal: true,
 			consumeStart: 0,
 			consumeEnd: 0,
@@ -253,7 +253,17 @@
 					return text
 				}
 				const resolvedPath = resolveRelativeAssetPath(filename)
-				return `<img src="${resolvedPath}" alt="${filename}">`
+				const mediaType = getLocalMediaType(filename)
+				if (mediaType === "image") {
+					return `<img src="${resolvedPath}" alt="${filename}">`
+				}
+				if (mediaType === "video") {
+					return `<video controls src="${resolvedPath}"></video>`
+				}
+				if (mediaType === "audio") {
+					return `<audio controls src="${resolvedPath}"></audio>`
+				}
+				return `<a href="${resolvedPath}">${filename}</a>`
 			},
 		}),
 		new InlineBlockType({
@@ -1479,6 +1489,27 @@
 		function resolveRelativeAssetPath(targetPath) {
 			const rootPath = resolveFromCurrentFile(targetPath, {keepExt: true})
 			return resolveAssetPath(rootPath)
+		}
+
+		function getLocalMediaType(filepath) {
+			const dotIndex = filepath.lastIndexOf(".")
+			if (dotIndex < 0) {
+				return null
+			}
+			const ext = filepath.slice(dotIndex + 1).toLowerCase()
+			const imageExts = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "avif"])
+			const videoExts = new Set(["mp4", "webm", "ogv", "mov", "m4v"])
+			const audioExts = new Set(["mp3", "wav", "ogg", "oga", "m4a", "flac", "aac"])
+			if (imageExts.has(ext)) {
+				return "image"
+			}
+			if (videoExts.has(ext)) {
+				return "video"
+			}
+			if (audioExts.has(ext)) {
+				return "audio"
+			}
+			return null
 		}
 
 		function resolveAssetPath(rootPath) {

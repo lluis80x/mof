@@ -112,6 +112,10 @@ Local image:
 
 ![[images/bluemarble.jpg]]
 
+Local video:
+
+![[images/starfield.mp4]]
+
 ******
 
 Setext Title
