@@ -1315,7 +1315,7 @@
 			const fileLines = files.map((file) => `* [[${file}]]`).join("\n")
 
 			if (folderLines.length === 0 && fileLines.length === 0) {
-				return "# Index\n\n*Folder is empty*"
+				return "# Index\n\n*This folder doesn't contain any pages or sub-folders.*"
 			}
 
 			let indexPage = "# Index\n\n"
