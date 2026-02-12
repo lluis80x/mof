@@ -6,11 +6,22 @@
   <title>Markdown Only Framework</title>
 
   <style>
+		html, body {
+		  margin: 0;
+		  min-height: 100dvh;
+		}
 	  body {
+		  display: flex;
+		  flex-direction: column;
   		font: 16px/1.6 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, sans-serif;
-			padding: 1rem;
+			box-sizing: border-box;
+			padding: 0 1rem;
   	  line-height: 1.6;
 	  }
+		main {
+		  flex: 1;
+		  width: 100%;
+		}	  
 	  #content {
 		  max-width: 72ch;
   		margin: 0 auto;
@@ -68,13 +79,30 @@
 		.breadcrumbs-right {
 			white-space: nowrap;
 		}
+		footer {
+		  width: 100%;
+		  border-top: 1px solid #e5e7eb;
+		  color: #9CA3AF;
+		  font-size: 0.9rem;
+		}
+		footer .footer-inner {
+		  max-width: 72ch;
+		  margin: 0 auto;
+		  padding: 1.5rem 1.25rem 2rem;
+		}
   </style>
   
 </head>
 
 <body>
 
-  <div id="content"></div>
+  <main>
+  	<div id="content"></div>
+  </main>
+
+	<footer>
+		<div class="footer-inner"><p><em>Powered by </em><strong>mof</strong>.</p></div>
+	</footer>
 
   <script>
 
