@@ -1,5 +1,5 @@
 
-# Manually generated index
+# Manually created index
 
 ## Page Query
 

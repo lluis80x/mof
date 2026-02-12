@@ -1401,18 +1401,18 @@
 
 		let loadRequestId = 0
 
-		async function loadMarkdown(file) {
+		async function loadMarkdown(requestedFile) {
 			const requestId = ++loadRequestId
-      console.log("Loading file: ", file)
+      console.log("Loading file: ", requestedFile)
       showHtml("<em>Loading contents...</em>")
-			const requestedPath = file
-			const result = await fetchFirstExistingFile(file)
+			const requestedPath = requestedFile
+			const result = await fetchFirstExistingFile(requestedFile)
 			if (requestId !== loadRequestId) {
 				return
 			}
 			if (!result) {
-				if (isFolderRequest(file)) {
-					const folderHtml = await fetchFolderListing(file)
+				if (isFolderRequest(requestedFile)) {
+					const folderHtml = await fetchFolderListing(requestedFile)
 					if (requestId !== loadRequestId) {
 						return
 					}
@@ -1425,11 +1425,11 @@
 					showHtml(getFolderFetchErrorHtml(), {showDownload: false})
 					return
 				}
-				const candidates = getCandidateFiles(file)
+				const candidates = getCandidateFiles(requestedFile)
 				const tried = candidates
 					.map((candidate) => `* \`${candidate}.md\``)
 					.join("\n")
-				const requested = file ? `\`${file}\`` : "`(empty)`"
+				const requested = requestedFile ? `\`${requestedFile}\`` : "`(empty)`"
 				const fileNotFound = `# Error 404\n\n## File not found.\n\nRequested route: ${requested}\n\nTried:\n${tried}\n\n******\n\n[Return home](?file=/)\n\n`
 				const htmlOutput = parseMarkdown(fileNotFound)
 				showHtml(htmlOutput, {showDownload: false})
@@ -1442,7 +1442,7 @@
 				if (resolvedPath && resolvedPath !== requestedNormalized) {
 					const url = new URL(window.location)
 					url.searchParams.set("file", resolvedPath)
-					window.history.pushState({}, "", url.toString())
+					window.history.replaceState({}, "", url.toString())
 				}
 			}
 
