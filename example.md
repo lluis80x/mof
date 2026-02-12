@@ -21,9 +21,9 @@ new paragraph
 
 Link to [[README]] file.
 
-Link to [[subfolder/example2]]
+Link to [[folder/example2]]
 
-Link to [[subfolder/]]
+Link to [[folder/]]
 
 > quote block starts here
 > continuation of quote block
