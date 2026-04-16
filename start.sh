@@ -1,2 +1,3 @@
 #!/bin/bash
+echo Serving local folder...
 python3 -m http.server 8000
