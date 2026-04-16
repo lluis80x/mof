@@ -12,6 +12,7 @@ It can present any served folder and sub-folders containing contents as markdown
 * Simple setup and deployment (just drop mof.html into the root folder that is being served).
 * Designed for lightweight content-driven sites (documentation, project management, knowledge repositories, etc.)
 * Can automatically generate an index of pages and/or files, as long as the file list is exposed by the server.
+* Includes custom markdown parser built from scratch.
 * Default styles provide a simple, clean, modern look inspired in the classic early web.
 
 ## Usage
