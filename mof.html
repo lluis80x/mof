@@ -132,6 +132,7 @@
 		table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
 		th, td { border: 1px solid #e5e7eb; padding: 0.5rem 0.6rem; text-align: left; }
 		th { background: rgba(0,0,0,0.02); }
+		.mof { font-weight: 900 }
   </style>
   
 </head>
@@ -143,7 +144,7 @@
   </main>
 
 	<footer>
-		<div class="footer-inner"><p><em>Powered by </em><strong>mof</strong>.</p></div>
+		<div class="footer-inner"><p><em>Powered by </em><span class="mof">mof</span>.</p></div>
 	</footer>
 
   <script>
@@ -1421,7 +1422,7 @@
 				indexPage += `## Folders\n\n${folderLines}\n\n`
 			}
 			if (fileLines.length > 0) {
-				indexPage += `## Files\n\n${fileLines}`
+				indexPage += `## Pages\n\n${fileLines}`
 			}
 			return indexPage
 		}
